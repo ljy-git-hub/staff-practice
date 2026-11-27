@@ -313,13 +313,62 @@
     .landscape .practice { padding-left: 8px; padding-right: 8px; }
     .landscape .piano-white, .manual-landscape .piano-white { min-width: 44px; }
 
+    .round-config, .round-result { margin: 8px 0 14px; }
+    .round-config h2, .round-result h2 { margin-top: 0; font-size: 19px; }
+    .round-fields { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit,minmax(143px,1fr)); }
+    .round-fields label { display: grid; gap: 4px; min-width: 0; font-size: 13px; color: var(--muted); }
+    .round-fields input { width: 100%; min-height: 44px; padding: 8px 12px; color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: 10px; }
+    .round-checks, .round-buttons, .round-actions { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+    .round-checks { margin: 6px 0; }
+    .round-actions { gap: 5px; }
+    .round-primary { background: var(--blue-soft); color: var(--ready-ink); font-weight: 700; }
+    .round-clock { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0 8px 4px; font: 12px system-ui; }
+    .round-clock progress { accent-color: var(--blue); width: min(78%,260px); height: 8px; }
+    #roundTime { min-width: 4.5em; font-variant-numeric: tabular-nums; }
+    .round-storage:empty { display: none; }
+    .round-covered #staff { visibility: hidden; }
+    .round-mode .highlight-control,
+    .round-mode #newQuestion, .round-mode #inputMode, .round-mode .phrase-status, .round-mode .answer-row,
+    .round-mode aside, .round-active .lesson-details, .round-active .stats, .round-active .hero { display: none; }
+    .round-mode .layout { grid-template-columns: minmax(0,1fr); }
+    .round-mode:not(.round-active) .staff-wrap, .round-mode:not(.round-active) .input-controls,
+    .round-mode:not(.round-active) .keyboard-scroll, .round-mode:not(.round-active) .piano-label,
+    .round-mode:not(.round-active) .keys, .round-active .piano-label { display: none; }
+    .round-active #feedback { min-height: 35px; }
+    .round-active #feedbackText { white-space: normal; }
+    .landscape.round-mode:not(.round-active) .practice { height: auto; min-height: 0; display: block; }
+    .landscape.round-mode:not(.round-active) .lesson-details { height: auto; margin: 7px 0; }
+    .landscape.round-mode:not(.round-active) .lesson-details > summary { position: static; }
+    .landscape.round-mode:not(.round-active) .lesson-details[open] { position: static; max-height: none; padding: 0; box-shadow: none; border: 0; }
+    .landscape.round-active .input-controls { flex: 0 0 36px; }
+    .landscape.round-active .check-label { min-height: 32px; }
+    .landscape.round-active #roundPosition { font-size: 12px; }
+    .landscape.round-active .practice-actions { flex-wrap: nowrap; }
+    .history-open .app > .hero, .history-open .app > .stats, .history-open .app > .layout { display: none; }
+    .history-page { padding: clamp(14px,3vw,30px); }
+    .history-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .report-metrics { display: grid; grid-template-columns: repeat(auto-fit,minmax(135px,1fr)); gap: 10px; }
+    .report-metrics .stat-value { font-size: 18px; }
+    .note-heat { display: grid; grid-template-columns: repeat(auto-fit,minmax(109px,1fr)); gap: 6px; }
+    .note-cell { padding: 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+    .note-cell small { display: block; margin-top: 3px; font-size: 11px; }
+    .note-cell[data-level="0"] { background: var(--coral-soft); color: var(--wrong-ink); }
+    .note-cell[data-level="1"] { background: var(--tip-paper); color: var(--tip-ink); }
+    .note-cell[data-level="2"] { background: var(--blue-soft); color: var(--ready-ink); }
+    .note-cell[data-level="3"] { background: var(--mint-soft); color: var(--correct-ink); }
+    .history-trend { border: 1px solid var(--line); border-radius: 12px; margin: 8px 0; padding: 10px; }
+    .trend-navigation { margin-top: 8px; }
+    .history-trend h4 { margin: 10px 0 4px; font-size: 13px; }
+    .trend-chart { height: 62px; display: grid; grid-auto-columns: minmax(2px,1fr); grid-auto-flow: column; align-items: end; gap: 3px; padding: 0 4px; border-bottom: 1px solid var(--line); }
+    .trend-chart span { background: var(--blue); width: min(100%,22px); justify-self: center; border-radius: 3px 3px 0 0; }
+    .trend-chart span[data-missing="true"] { visibility: hidden; }
   </style>
 </head>
 <body>
   <main class="app">
     <header class="hero">
       <div>
-        <div class="eyebrow">Sight-reading practice · 练习版 2</div>
+        <div class="eyebrow">Sight-reading practice · 练习版 3</div>
         <h1>五线谱 · 识音训练</h1>
         <p class="subtitle">先认准一个音，再连成一句旋律。每天一点，慢慢读得流畅。</p>
       </div>
@@ -339,12 +388,18 @@
             <button class="ghost-btn" id="landscapeToggle" type="button" aria-pressed="false" data-t="landscape"></button>
             <button class="ghost-btn" id="focusToggle" type="button" data-t="focus"></button>
             <button class="ghost-btn sound-toggle" id="soundToggle" type="button" aria-pressed="true" data-t="soundOn"></button>
+            <button class="ghost-btn" id="historyOpen" type="button" data-round-text="past"></button>
+            <div id="roundActions" class="round-actions hidden">
+              <strong id="roundPosition"></strong>
+              <button class="ghost-btn" id="roundPause" type="button" data-round-text="pause"></button>
+              <button class="ghost-btn" id="roundEnd" type="button" data-round-text="end"></button>
+            </div>
             <button class="ghost-btn" id="newQuestion" type="button" data-t="next"></button>
           </div>
         </div>
         <details id="lessonDetails" class="lesson-details" open><summary>练习方式、曲目与速度</summary>
         <div class="exercise-bar">
-          <label><span data-t="practice"></span><select id="exercise"><option value="random" data-t="random"></option><option value="patterns" data-t="patterns"></option><option value="review" data-t="review"></option><option value="songs" data-t="songs"></option></select></label>
+          <label><span data-t="practice"></span><select id="exercise"><option value="random" data-t="random"></option><option value="timed" data-round-text="timed"></option><option value="patterns" data-t="patterns"></option><option value="review" data-round-text="review"></option><option value="songs" data-t="songs"></option></select></label>
           <div class="song-options hidden" id="songOptions">
             <label><span data-t="song"></span><select id="song"><option value="twinkle" data-t="twinkle"></option><option value="ode" data-t="ode"></option><option value="brother" data-t="brother"></option><option value="birthday" data-t="birthday"></option></select></label>
             <label><span data-t="style"></span><select id="pacing"><option value="learn" data-t="learn"></option><option value="rhythm" data-t="rhythm"></option></select></label>
@@ -358,16 +413,60 @@
           <p class="song-help" id="songHelp" data-t="songHelp"></p>
         </div>
         </details>
+        <form class="round-config hidden" id="roundConfig">
+          <h2 data-round-text="settings"></h2>
+          <div class="round-fields">
+            <label><span data-round-text="deadline"></span><select id="roundLimit"></select></label>
+            <label id="roundCustomWrap" class="hidden"><span data-round-text="customSeconds"></span><input id="roundCustom" type="number" step="0.001"></label>
+            <label><span data-round-text="questions"></span><input id="roundCount" type="number" min="1" step="1" required></label>
+            <label><span data-round-text="clef"></span><select id="roundClef"></select></label>
+            <label><span data-round-text="range"></span><select id="roundRange"></select></label>
+            <label><span data-round-text="input"></span><select id="roundInput"></select></label>
+          </div>
+          <div class="round-checks">
+            <label class="check-label"><input id="roundShowClock" type="checkbox"><span data-round-text="showClock"></span></label>
+            <label class="check-label"><input id="roundReveal" type="checkbox"><span data-round-text="showResult"></span></label>
+          </div>
+          <details>
+            <summary data-round-text="advanced"></summary>
+            <label class="check-label"><input id="roundAuto" type="checkbox"><span data-round-text="automatic"></span></label>
+            <div class="round-fields">
+              <label><span data-round-text="goal"></span><input id="roundTarget" type="number" min="1" max="100" required></label>
+              <label><span data-round-text="windows"></span><input id="roundTargetRounds" type="number" min="1" required></label>
+              <label><span data-round-text="decline"></span><input id="roundDecline" type="number" min="0" max="99" required></label>
+              <label><span data-round-text="declineRounds"></span><input id="roundDeclineRounds" type="number" min="1" required></label>
+            </div>
+          </details>
+          <p id="roundFormMessage" class="field-help" role="alert"></p>
+          <button class="ghost-btn round-primary" id="roundStart" type="submit" data-round-text="start"></button>
+        </form>
+        <div id="roundReturn" class="hidden"><button class="ghost-btn" id="roundReload" type="button" data-round-text="settings"></button></div>
+        <section class="round-result hidden" id="roundResult">
+          <h2 id="roundResultTitle" data-round-text="result"></h2>
+          <p id="roundResultMetrics"></p>
+          <div class="report-metrics" id="roundResultStats"></div>
+          <p id="roundRecommendation" role="status"></p>
+          <div class="round-buttons">
+            <button class="ghost-btn hidden" id="roundApply" type="button" data-round-text="apply"></button>
+            <button class="ghost-btn round-primary" id="roundNext" type="button" data-round-text="nextRound"></button>
+            <button class="ghost-btn" id="roundAgain" type="button" data-round-text="retry"></button>
+            <button class="ghost-btn" id="roundBack" type="button" data-round-text="settings"></button>
+          </div>
+        </section>
+        <p class="field-help round-storage" id="roundStorage" role="status"></p>
         <div class="staff-wrap" id="staffWrap">
           <svg id="staff" role="img" aria-label="五线谱练习，按谱面从左到右作答"></svg>
           <div class="staff-caption" id="staffCaption"></div>
+          <div class="round-clock hidden" id="roundClock">
+            <span id="roundTime"></span><progress id="roundBar" max="1" value="1" aria-label="单音剩余时间"></progress>
+          </div>
         </div>
         <div class="phrase-status"><div class="phrase-track"><div id="phraseFill"></div></div><span id="phraseProgress"></span></div>
         <div id="feedback" class="feedback ready" aria-live="polite"><span class="mark" id="feedbackMark">✦</span><span id="feedbackText"></span></div>
         <div class="input-controls">
           <div class="segmented input-mode" id="inputMode" aria-label="输入方式"><button class="active" data-mode="piano" type="button" data-t="showKeys"></button><button data-mode="solfege" type="button" data-t="showNumbers"></button></div>
           <label class="check-label"><input type="checkbox" id="labelsToggle" checked><span data-t="labels"></span></label>
-          <label class="check-label"><input type="checkbox" id="highlightToggle" checked><span data-t="highlight"></span></label>
+          <label class="check-label highlight-control"><input type="checkbox" id="highlightToggle" checked><span data-t="highlight"></span></label>
         </div>
         <div class="keyboard-scroll" id="keyboardScroll"><div id="piano" class="piano" aria-label="钢琴键盘"></div></div>
         <div class="piano-label" id="pianoLabel"></div>
@@ -400,6 +499,40 @@
         <section class="card side"><h2>一个小技巧</h2><div class="tip"><strong>先看走向，再认每个音。</strong>相邻、重复、跳进都可以组成旋律；熟悉后，试试隐藏琴键名称。跟拍时保持节奏，结束后再回顾错音。</div></section>
       </aside>
     </div>
+    <section class="card history-page hidden" id="historyPage" aria-labelledby="historyTitle">
+      <div class="history-heading">
+        <h2 id="historyTitle" tabindex="-1" data-round-text="past"></h2>
+        <button class="ghost-btn" type="button" id="historyClose" data-round-text="back"></button>
+      </div>
+      <form id="historyFilters" class="round-fields">
+        <label><span data-round-text="mode"></span><select id="historyMode"></select></label>
+        <label><span data-round-text="deadline"></span><select id="historyLimit"></select></label>
+        <label><span data-round-text="clef"></span><select id="historyClef"></select></label>
+        <label><span data-round-text="range"></span><select id="historyRange"></select></label>
+        <label><span data-round-text="input"></span><select id="historyInput"></select></label>
+        <label><span data-round-text="noteClef"></span><select id="historyNoteClef"></select></label>
+      </form>
+      <p class="field-help" data-round-text="filterNote"></p>
+      <div id="historyStorage" class="field-help" role="status"></div>
+      <div class="report-metrics" id="historyMetrics"></div>
+      <h3 data-round-text="heatmap"></h3>
+      <div id="historyHeatmap"></div>
+      <h3 data-round-text="weakness"></h3>
+      <div id="historyWeak"></div>
+      <h3 data-round-text="trends"></h3>
+      <p class="field-help" data-round-text="trendMix"></p>
+      <div id="historyTrends"></div>
+      <div class="round-buttons" id="historyPending"></div>
+      <h3 data-round-text="legacy"></h3>
+      <p id="legacyMetrics"></p>
+      <div class="round-buttons">
+        <button class="ghost-btn" type="button" id="historyExport" data-round-text="export"></button>
+        <button class="ghost-btn" type="button" id="historyImport" data-round-text="import"></button>
+        <input id="historyFile" class="hidden" type="file" accept=".json,application/json">
+        <button class="ghost-btn" type="button" id="historyClear" data-round-text="clear"></button>
+      </div>
+      <p class="field-help" role="status" id="historyMessage"></p>
+    </section>
   </main>
 
 <script>
@@ -456,15 +589,18 @@
     }
     const $ = id => document.getElementById(id);
     document.querySelectorAll('[data-t]').forEach(el => { el.textContent = T[el.dataset.t]; });
-    let mastery = {};
-    try {
-      const saved = JSON.parse(localStorage.getItem('staff-mastery-v2') || '{}');
+    const legacyKey = 'staff-mastery-v2';
+    function loadLegacy(raw) {
+      const records = {};
+      const saved = JSON.parse(raw || '{}');
       if (saved && typeof saved === 'object') {
-        Object.entries(saved).forEach(([key, v]) => {
-          if (/^(treble|bass):[A-G][2-5]$/.test(key) && v && [v.seen,v.correct,v.totalMs].every(Number.isFinite) && v.seen > 0 && v.correct >= 0 && v.correct <= v.seen && v.totalMs >= 0) mastery[key] = v;
-        });
+        for (const [key,record] of Object.entries(saved)) {
+          if (validLegacy(key,record)) records[key] = record;
+        }
       }
-    } catch (_) { /* 浏览器禁用存储时保留当前会话练习。 */ }
+      return records;
+    }
+    let mastery = {};
     const state = {
       clef:'treble', range:'basic', mode:'piano', exercise:'random', song:'twinkle', pacing:'learn', sequenceLength:4,
       sequence:[], position:0, streak:0, best:0, correct:0, answered:0, soundEnabled:true,
@@ -482,20 +618,12 @@
       if (!row) throw new Error('音符超出练习范围');
       return { pitch, clef, letter:row[0], octave:row[1], step:row[2], answer:solfege[row[0]], beats, status:'pending', firstAttempted:false };
     }
-    function getPool(clef) {
+    function getPool(clef, range = state.range) {
       const pool = clefs[clef];
-      if (state.range === 'basic') return clef === 'treble' ? pool.slice(2,11) : pool.slice(4,13);
-      return state.range === 'extend' ? pool.slice(0,13) : pool;
+      if (range === 'basic') return clef === 'treble' ? pool.slice(2,11) : pool.slice(4,13);
+      return range === 'extend' ? pool.slice(0,13) : pool;
     }
     function masteryKey(note) { return `${note.clef}:${note.pitch}`; }
-    function pick(pool, clef) {
-      const weights = pool.map(row => {
-        const m = mastery[`${clef}:${row[0]}${row[1]}`];
-        return state.exercise === 'review' && m ? 1 + 5 * (1 - m.correct / m.seen) + Math.min(3, m.totalMs / m.seen / 2500) : 1;
-      });
-      let target = Math.random() * weights.reduce((a,b) => a+b,0);
-      return pool[weights.findIndex(w => (target -= w) < 0)] || pool[pool.length-1];
-    }
     function randomSequence() {
       const count = state.sequenceLength;
       const groups = state.clef === 'mixed' ? [{clef:'bass',count:Math.ceil(count/2)}, {clef:'treble',count:Math.floor(count/2)}] : [{clef:state.clef,count}];
@@ -508,7 +636,7 @@
             // 相邻、重复及隔音构成短旋律，避免只认完全随机的孤立位置。
             if (i) previous = Math.max(0,Math.min(pool.length-1,previous + [-2,-1,0,1,2][Math.floor(Math.random()*5)]));
             row = pool[previous];
-          } else row = pick(pool, group.clef);
+          } else row = pool[Math.floor(Math.random()*pool.length)];
           return makeNote(row[0]+row[1],group.clef);
         });
       });
@@ -553,13 +681,13 @@
       const {width,capacity,start,end} = visibleWindow();
       const {beatsPerBar,pickupOffset} = songTiming();
       const compact=landscape.matches||state.manualLandscape;
-      const dual = state.exercise !== 'songs' && (!compact || state.clef === 'mixed');
+      const dual = !inRoundMode() && state.exercise !== 'songs' && (!compact || state.clef === 'mixed');
       const height = dual ? (compact?208:316) : (compact?90:192);
-      const bottoms = compact ? {treble:dual?74:52,bass:dual?172:52} : {treble:112,bass:258};
+      const bottoms = inRoundMode() ? {treble:compact?52:112,bass:compact?52:112} : compact ? {treble:dual?74:52,bass:dual?172:52} : {treble:112,bass:258};
       const left = 60, right = width - 13, gap = compact?(dual?10:8):14, stepUnit = gap/2;
       const radius=compact?7.5:10, stemLength=compact?28:39;
       svg.setAttribute('viewBox',`0 0 ${width} ${height}`);
-      const activeClefs = dual ? ['treble','bass'] : [state.exercise === 'songs' ? 'treble' : state.clef];
+      const activeClefs = dual ? ['treble','bass'] : [inRoundMode() ? currentNote().clef : state.exercise === 'songs' ? 'treble' : state.clef];
       const staff = activeClefs.map(clef => {
         const bottom = bottoms[clef];
         const lines = Array.from({length:5},(_,i) => `<line x1="${left}" y1="${bottom-i*gap}" x2="${right}" y2="${bottom-i*gap}" class="staff-line"/>`).join('');
@@ -577,14 +705,14 @@
         let ledger='';
         for(let s=-2;s>=note.step;s-=2) ledger+=`<line x1="${x-15}" y1="${bottom-s*stepUnit}" x2="${x+15}" y2="${bottom-s*stepUnit}" class="staff-line"/>`;
         for(let s=10;s<=note.step;s+=2) ledger+=`<line x1="${x-15}" y1="${bottom-s*stepUnit}" x2="${x+15}" y2="${bottom-s*stepUnit}" class="staff-line"/>`;
-        const active = state.highlight && index===state.position && !state.finished ? `<circle cx="${x}" cy="${y}" r="${compact?14:19}" fill="var(--blue-soft)" stroke="var(--selection)"/>` : '';
+        const active = !inRoundMode() && state.highlight && index===state.position && !state.finished ? `<circle cx="${x}" cy="${y}" r="${compact?14:19}" fill="var(--blue-soft)" stroke="var(--selection)"/>` : '';
         const bar = state.exercise==='songs' && (beat+pickupOffset)%beatsPerBar===0 ? `<line x1="${x-21}" y1="${bottom-4*gap}" x2="${x-21}" y2="${bottom}" class="staff-line"/><text x="${x-16}" y="${bottom-4*gap-12}" class="measure-label">${Math.floor((beat+pickupOffset)/beatsPerBar)+(pickupOffset?0:1)}</text>` : '';
         beat+=note.beats;
         const half = note.beats===2, dot = note.beats===1.5;
-        return `<g data-note-index="${index}">${bar}${active}${ledger}<ellipse cx="${x}" cy="${y}" rx="${radius}" ry="${radius*.66}" transform="rotate(-18 ${x} ${y})" fill="${half?'var(--staff-paper)':color}" stroke="${color}" stroke-width="${half?2.5:1}"/><line x1="${stemX}" y1="${y}" x2="${stemX}" y2="${stemEnd}" stroke="${color}" stroke-width="2"/>${note.beats===.5?`<path d="M ${stemX} ${stemEnd} q 17 ${up?9:-9} 5 ${up?23:-23}" fill="none" stroke="${color}" stroke-width="3"/>`:''}${dot?`<circle cx="${x+16}" cy="${y-3}" r="2.3" fill="${color}"/>`:''}<text x="${x}" y="${bottom+(compact?(dual?31:25):42)}" class="note-duration">${state.exercise==='songs'?note.beats+' 拍':index+1}</text></g>`;
+        return `<g data-note-index="${index}">${bar}${active}${ledger}<ellipse cx="${x}" cy="${y}" rx="${radius}" ry="${radius*.66}" transform="rotate(-18 ${x} ${y})" fill="${half?'var(--staff-paper)':color}" stroke="${color}" stroke-width="${half?2.5:1}"/><line x1="${stemX}" y1="${y}" x2="${stemX}" y2="${stemEnd}" stroke="${color}" stroke-width="2"/>${note.beats===.5?`<path d="M ${stemX} ${stemEnd} q 17 ${up?9:-9} 5 ${up?23:-23}" fill="none" stroke="${color}" stroke-width="3"/>`:''}${dot?`<circle cx="${x+16}" cy="${y-3}" r="2.3" fill="${color}"/>`:''}<text x="${x}" y="${bottom+(compact?(dual?31:25):42)}" class="note-duration">${state.exercise==='songs'?note.beats+' 拍':inRoundMode()?'':index+1}</text></g>`;
       }).join('');
       svg.innerHTML = `<style>.staff-line{stroke:var(--staff-line);stroke-width:1.3}.measure-label,.note-duration{fill:var(--muted);font:11px system-ui;text-anchor:middle}</style><rect width="${width}" height="${height}" fill="var(--staff-paper)"/>${staff}${markup}${state.exercise==='songs'?`<text x="65" y="${compact?(dual?20:10):48}" fill="var(--muted)" font-size="12">${beatsPerBar}/4 · C${pickupOffset?' · 弱起':''}</text>`:''}`;
-      $('staffCaption').textContent = (state.exercise==='songs'?T[state.song]+' · ':'')+T.caption(clefNames[currentNote().clef],state.position+1,state.sequence.length,Math.floor(start/capacity)+1,Math.ceil(state.sequence.length/capacity));
+      $('staffCaption').textContent = inRoundMode() ? clefNames[currentNote().clef] : (state.exercise==='songs'?T[state.song]+' · ':'')+T.caption(clefNames[currentNote().clef],state.position+1,state.sequence.length,Math.floor(start/capacity)+1,Math.ceil(state.sequence.length/capacity));
       $('phraseProgress').textContent = `${state.finished ? state.sequence.length : state.position} / ${state.sequence.length}`;
       $('phraseFill').style.width = `${(state.finished?1:state.position/state.sequence.length)*100}%`;
     }
@@ -597,7 +725,7 @@
       const elapsed = Math.max(0,Math.min(30000,performance.now()-onsetTime));
       const key=masteryKey(note), m=mastery[key] || {seen:0,correct:0,totalMs:0};
       m.seen++; m.correct+=Number(correct); m.totalMs+=elapsed; mastery[key]=m;
-      try {localStorage.setItem('staff-mastery-v2',JSON.stringify(mastery));} catch(_) {}
+      try {localStorage.setItem(legacyKey,JSON.stringify(mastery));} catch(_) {}
       updateStats();
     }
     function renderMastery() {
@@ -624,6 +752,7 @@
       if(oldClef!==currentNote().clef) renderPiano();
     }
     function answer(value,isPiano=true,isBlack=false) {
+      if (inRoundMode()) { roundAnswer(value,isPiano); return; }
       if(isPiano) playTone(value);
       else {
         const note=currentNote();
@@ -769,7 +898,1115 @@
       $('landscapeToggle').setAttribute('aria-pressed',String(state.manualLandscape||landscape.matches));
       if(state.sequence.length){drawStaff();renderPiano();}
     }
-    $('exercise').addEventListener('change',()=>{state.exercise=$('exercise').value;chooseQuestion();});
+    // 新轮次共用的参数。旧版开练即用的模式继续走原有出题与计分。
+    const roundRules = Object.freeze({
+      version: 1,
+      levels: [3000, 2000, 1500, 1000, 800, 500],
+      limitMs: 2000,
+      questions: 50,
+      maxQuestions: 500,
+      minCustomMs: 100,
+      maxCustomMs: 60000,
+      feedbackMs: 350,
+      revealMs: 850,
+      minNoteSamples: 10,
+      minP90Samples: 20,
+      recentCount: 12,
+      randomShare: .25,
+      target: 95,
+      targetRounds: 3,
+      decline: 80,
+      declineRounds: 2,
+      maxComparisonRounds: 20,
+      baselineMs: 1500,
+      fastLimitShare: .75,
+      weights: {error:5, timeout:6, speed:2, instability:2, fastStreak:.3},
+      priorSamples: 4,
+      fastStreakCap: 5,
+      reviewDays: 14,
+      trendPageSize: 30,
+      maxWeight: 12
+    });
+    const roundModes = ['timed', 'review'];
+    const roundStatuses = ['active', 'completed', 'ended'];
+    const outcomes = ['correct', 'wrong', 'timeout'];
+    const roundLabels = {
+      timed: '限时识别', review: '薄弱音强化', past: '训练记录', back: '返回练习',
+      start: '开始本轮', resume: '继续', pause: '暂停', end: '结束本轮', retry: '按原设置再练',
+      nextRound: '开始下一轮', apply: '接受难度建议', settings: '本轮设置', returnToRound: '返回本轮',
+      deadline: '单音时限', unlimited: '不限时', custom: '自定义', customSeconds: '自定义秒数',
+      showClock: '显示倒计时', showResult: '答错或超时后短暂显示答案', advanced: '难度推荐设置',
+      automatic: '自动应用到下一轮', goal: '升级正确率（%）', windows: '连续达标轮数',
+      decline: '降级阈值（%）', declineRounds: '连续低于降级阈值的轮数',
+      questions: '每轮题数', input: '输入方式', piano: '钢琴键', solfege: '唱名 / 数字键',
+      treble: '高音谱号', bass: '低音谱号', mixed: '先低后高', clef: '谱表', noteClef: '音符谱表',
+      range: '音域', basic: '入门 · 五线内', extend: '进阶 · 常用加线', mix: '综合 · 全部',
+      startHelp: '设置好后开始。一题只认一个音，首次作答即结算。',
+      paused: '已暂停。准备好后点“继续”。', background: '已因页面进入后台暂停。回来后点“继续”。',
+      resumed: '发现未完成的轮次。继续时会重新呈现未结算的音。',
+      preparing: '准备下一音…', answering: '识别当前音符', correct: '正确', wrong: '答错',
+      timeout: '超时', hiddenClock: '时间仍在后台计算', result: '本轮结果',
+      completed: '本轮完成', ended: '本轮提前结束', active: '未完成',
+      mode: '训练模式', all: '全部', attempts: '累计识别音符', accuracy: '正确率', timeoutRate: '超时率',
+      withinRate: '限时正确完成率', elapsed: '有效训练时长', mean: '正确反应平均', median: '正确反应中位数',
+      p90: '正确反应 P90', sessions: '训练次数', sample: '样本不足', heatmap: '音符熟练度',
+      weakness: '薄弱音排行', trends: '历史趋势', legacy: '旧版累计', import: '导入 JSON', export: '导出 JSON',
+      clear: '清空训练数据', clearFirst: '将清除本机的新轮次、逐题记录和旧版累计。请确认是否继续。',
+      clearSecond: '此操作无法撤销。确定清空？', empty: '当前筛选下还没有已结算的轮次。',
+      noRanking: '当前样本不足，累计练习至少达到门槛后再排行。',
+      trendMix: '趋势按相同模式、时限、谱表、音域、输入方式和题量分别绘制。',
+      badInput: '请检查设置，降级阈值需要低于升级阈值。',
+      storeError: '浏览器未能保存最新记录。可以到训练记录导出本次数据。',
+      saved: '已导入训练数据。', cleared: '已清空本机训练数据。',
+      badImport: '无法导入。文件格式、版本或训练记录无效。',
+      clearError: '无法清空训练数据。请稍后再试。', changedRound: '这轮已在另一个标签页更新。请返回训练设置重新载入。',
+      partialAdvice: '可按相同设置再练一轮。难度建议只参考完整轮。',
+      holdAdvice: '建议保持当前时限，继续积累同难度的完整轮。',
+      freeAdvice: '这轮用于练习与记录。选择预设时限后可获得难度建议。',
+      upAdvice: '建议缩短到', downAdvice: '建议放宽到', autoApplied: '已为下一轮应用',
+      filterNote: '限时正确率按同一筛选范围内全部已结算题计算。旧版累计单独显示。',
+      conflict: '同一轮次存在不同记录，已保留本机版本。'
+    };
+
+    function newId() {
+      return window.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    }
+    function roundProfile(config) {
+      return [config.mode, config.limitMs, config.clef, config.range, config.input, config.questions].join('|');
+    }
+    function percentile(sorted, p) {
+      return sorted.length ? sorted[Math.max(0, Math.ceil(sorted.length * p) - 1)] : null;
+    }
+    function summarizeAttempts(rows) {
+      const correctTimes = rows.filter(row => row.outcome === 'correct').map(row => row.elapsedMs).sort((a,b) => a-b);
+      const correct = correctTimes.length;
+      const center = Math.floor(correct / 2);
+      const sum = correctTimes.reduce((total,value) => total + value, 0);
+      return {
+        seen: rows.length, correct, wrong: rows.filter(row => row.outcome === 'wrong').length,
+        timeout: rows.filter(row => row.outcome === 'timeout').length,
+        within: rows.filter(row => row.outcome === 'correct' && row.limitMs !== null && row.elapsedMs < row.limitMs).length,
+        correctMs: sum, mean: correct ? sum / correct : null,
+        median: correct ? (correctTimes[center] + correctTimes[Math.floor((correct-1)/2)]) / 2 : null,
+        p90: correct >= roundRules.minP90Samples ? percentile(correctTimes, .9) : null
+      };
+    }
+    function noteRecords(rows) {
+      const groups = new Map();
+      for (const row of rows) {
+        const key = masteryKey(row);
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(row);
+      }
+      return new Map(Array.from(groups, ([key, records]) => {
+        const ordered = records.slice().sort((a,b) => a.timestamp-b.timestamp || a.number-b.number);
+        const latest = ordered[ordered.length-1];
+        return [key, {
+          ...summarizeAttempts(records), clef: latest.clef, pitch: latest.pitch, step: latest.step,
+          recent: ordered.slice(-roundRules.recentCount), lastAt: latest.timestamp
+        }];
+      }));
+    }
+    function adaptiveWeight(m, comparable, legacy, now) {
+      const prior = roundRules.priorSamples;
+      const legacyCount = legacy ? Math.min(prior, legacy.seen) : 0;
+      const legacyErrors = legacyCount ? legacyCount * (1-legacy.correct/legacy.seen) : 0;
+      const broad = m || {seen:0, wrong:0};
+      const same = comparable || {seen:0, wrong:0, timeout:0, recent:[]};
+      const broadError = (broad.wrong + legacyErrors + .25*prior) / (broad.seen + legacyCount + prior);
+      const error = (same.wrong + prior*broadError) / (same.seen + prior);
+      const timeout = same.timeout / (same.seen + prior);
+      const speed = same.mean === null || same.mean === undefined ? 0 :
+        Math.min(2, same.mean / roundRules.baselineMs) * same.correct / (same.correct + prior);
+      const recent = same.recent;
+      const changes = recent.slice(1).filter((row,i) => row.outcome !== recent[i].outcome).length;
+      const instability = changes / Math.max(prior, recent.length-1);
+      let fast = 0;
+      for (let i=recent.length-1; i>=0 && fast<roundRules.fastStreakCap; i--) {
+        const row = recent[i];
+        const threshold = row.limitMs === null ? roundRules.baselineMs : Math.min(roundRules.baselineMs, roundRules.fastLimitShare*row.limitMs);
+        if (row.outcome !== 'correct' || row.elapsedMs > threshold) break;
+        fast++;
+      }
+      const days = broad.lastAt ? Math.max(0, now-broad.lastAt) / 86400000 : 0;
+      const revisit = Math.min(2, days/roundRules.reviewDays);
+      const weights = roundRules.weights;
+      const need = 1 + weights.error*error + weights.timeout*timeout + weights.speed*speed + weights.instability*instability + revisit;
+      return Math.max(.65, Math.min(roundRules.maxWeight, need / (1 + weights.fastStreak*fast)));
+    }
+    function selectRoundNote(pool, previous, mode, weight, rng = Math.random) {
+      const filtered = pool.filter(note => masteryKey(note) !== previous);
+      const candidates = mode === 'review' && filtered.length ? filtered : pool;
+      if (mode !== 'review' || rng() < roundRules.randomShare) return candidates[Math.floor(rng()*candidates.length)];
+      const weights = candidates.map(weight);
+      let target = rng() * weights.reduce((total,value) => total+value,0);
+      const index = weights.findIndex(value => (target -= value) < 0);
+      return candidates[index < 0 ? candidates.length-1 : index];
+    }
+    function difficultyAdvice(round, sessions, attempts) {
+      const config = round.config;
+      const index = roundRules.levels.indexOf(config.limitMs);
+      if (round.status !== 'completed') return {message:roundLabels.partialAdvice};
+      if (index < 0 || config.custom) return {message:roundLabels.freeAdvice};
+      const history = sessions.filter(item => item.status === 'completed' && !item.config.custom &&
+        roundProfile(item.config) === roundProfile(config))
+        .sort((a,b) => b.endedAt-a.endedAt || Number(b.id===round.id)-Number(a.id===round.id));
+      const byRound = new Map(history.map(item => [item.id, 0]));
+      for (const row of attempts) {
+        if (byRound.has(row.roundId) && row.outcome === 'correct' && row.limitMs !== null && row.elapsedMs < row.limitMs) {
+          byRound.set(row.roundId, byRound.get(row.roundId)+1);
+        }
+      }
+      const meets = (count, check) => history.length >= count &&
+        history.slice(0,count).every(item => check(100*byRound.get(item.id)/item.config.questions));
+      if (index < roundRules.levels.length-1 && meets(config.targetRounds, rate => rate >= config.target)) {
+        return {limitMs:roundRules.levels[index+1], message:roundLabels.upAdvice};
+      }
+      if (index > 0 && meets(config.declineRounds, rate => rate < config.decline)) {
+        return {limitMs:roundRules.levels[index-1], message:roundLabels.downAdvice};
+      }
+      return {message:roundLabels.holdAdvice};
+    }
+    function clockElapsed(question, now) {
+      return question.spentMs + (question.startedAt === null ? 0 : Math.max(0,now-question.startedAt));
+    }
+    function decideAttempt(question, phase, now, matched, expired = false) {
+      if (phase !== 'answering' || !question || question.settled) return null;
+      const elapsed = clockElapsed(question,now);
+      if (question.limitMs !== null && elapsed >= question.limitMs) return {outcome:'timeout', elapsedMs:question.limitMs};
+      if (expired) return null;
+      return {outcome:matched ? 'correct' : 'wrong', elapsedMs:elapsed};
+    }
+
+    const roundDbName = 'staff-practice-history';
+    const roundSettingsKey = 'staff-round-settings-v1';
+    let databasePromise;
+    let storageQueue = Promise.resolve();
+    let historyReady = false;
+    let rounds = [];
+    let roundAttempts = [];
+    function openRoundDb() {
+      if (!databasePromise) databasePromise = new Promise((resolve,reject) => {
+        const request = window.indexedDB.open(roundDbName, roundRules.version);
+        request.onupgradeneeded = () => {
+          const database = request.result;
+          database.createObjectStore('rounds', {keyPath:'id'});
+          database.createObjectStore('attempts', {keyPath:['roundId','number']});
+        };
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+        request.onblocked = () => reject(new Error('database blocked'));
+      });
+      return databasePromise;
+    }
+    async function readRoundHistory() {
+      const database = await openRoundDb();
+      return new Promise((resolve,reject) => {
+        const transaction = database.transaction(['rounds','attempts'], 'readonly');
+        const sessions = transaction.objectStore('rounds').getAll();
+        const attempts = transaction.objectStore('attempts').getAll();
+        transaction.oncomplete = () => resolve({sessions:sessions.result, attempts:attempts.result});
+        transaction.onabort = () => reject(transaction.error);
+      });
+    }
+    async function writeRoundHistory(work) {
+      const database = await openRoundDb();
+      return new Promise((resolve,reject) => {
+        const transaction = database.transaction(['rounds','attempts'], 'readwrite');
+        const sessions = transaction.objectStore('rounds');
+        const attempts = transaction.objectStore('attempts');
+        transaction.oncomplete = () => resolve();
+        transaction.onabort = () => reject(transaction.error || new Error('transaction aborted'));
+        work(sessions, attempts, transaction);
+      });
+    }
+    function markStorageFailure(message = roundLabels.storeError) {
+      $('roundStorage').textContent = message;
+      $('historyStorage').textContent = message;
+    }
+    function saveCheckpoint(previous, round, attempt) {
+      storageQueue = storageQueue.then(async () => {
+        let conflict = false;
+        try {
+          await writeRoundHistory((sessions, attempts, transaction) => {
+            const existing = sessions.get(round.id);
+            existing.onsuccess = () => {
+              const saved = existing.result;
+              if (previous && (!saved || saved.status !== previous.status || saved.count !== previous.count)) {
+                conflict = true;
+                transaction.abort();
+                return;
+              }
+              if (previous) sessions.put(round);
+              else sessions.add(round);
+              if (attempt) attempts.add(attempt);
+            };
+          });
+        } catch (_) {
+          markStorageFailure(conflict ? roundLabels.changedRound : roundLabels.storeError);
+          if (conflict && currentRound?.id === round.id) {
+            resetRoundCallbacks();
+            roundConflict = true;
+            roundPhase = 'idle';
+            setFeedback('ready','Ⅱ',roundLabels.changedRound);
+            refreshRoundControls();
+          }
+        }
+      });
+      return storageQueue;
+    }
+    async function loadRoundHistory() {
+      try {
+        const saved = await readRoundHistory();
+        rounds = saved.sessions;
+        roundAttempts = saved.attempts;
+      } catch (_) {
+        markStorageFailure();
+      } finally {
+        historyReady = true;
+        restoreRound();
+      }
+    }
+    function defaultRoundConfig() {
+      return {
+        mode:'timed', clef:'treble', range:'basic', input:'piano', limitMs:roundRules.limitMs, custom:false,
+        questions:roundRules.questions, showClock:true, reveal:true, auto:false,
+        target:roundRules.target, targetRounds:roundRules.targetRounds,
+        decline:roundRules.decline, declineRounds:roundRules.declineRounds
+      };
+    }
+    const validInteger = (value, min, max) => Number.isInteger(value) && value >= min && value <= max;
+    const validMeasure = value => Number.isFinite(value) && value >= 0;
+    function validRoundConfig(config) {
+      return config && roundModes.includes(config.mode) &&
+        ['treble','bass','mixed'].includes(config.clef) && ['basic','extend','mix'].includes(config.range) &&
+        ['piano','solfege'].includes(config.input) &&
+        validInteger(config.questions, config.clef === 'mixed' ? 2 : 1, roundRules.maxQuestions) &&
+        (config.custom ? validInteger(config.limitMs,roundRules.minCustomMs,roundRules.maxCustomMs) :
+          config.limitMs === null || roundRules.levels.includes(config.limitMs)) &&
+        ['showClock','reveal','auto','custom'].every(key => typeof config[key] === 'boolean') &&
+        validInteger(config.target,1,100) && validInteger(config.decline,0,config.target-1) &&
+        validInteger(config.targetRounds,1,roundRules.maxComparisonRounds) &&
+        validInteger(config.declineRounds,1,roundRules.maxComparisonRounds);
+    }
+    function normalizeRoundConfig(config) {
+      return Object.fromEntries(Object.keys(defaultRoundConfig()).map(key => [key,config[key]]));
+    }
+    function validateRoundBackup(data) {
+      if (data?.kind !== roundDbName || data.version !== roundRules.version ||
+          !Array.isArray(data.rounds) || !Array.isArray(data.attempts)) throw new Error('invalid backup');
+      const sessions = new Map();
+      const attempts = new Map();
+      for (const item of data.rounds) {
+        if (!item || typeof item.id !== 'string' || !/^[a-z0-9-]{1,100}$/i.test(item.id) ||
+            sessions.has(item.id) || !validRoundConfig(item.config) ||
+            !roundStatuses.includes(item.status) ||
+            !validInteger(item.count,0,item.config.questions) ||
+            !validMeasure(item.startedAt) || !validMeasure(item.activeMs) ||
+            (item.status === 'active' ? item.endedAt !== null || item.count >= item.config.questions :
+              !validMeasure(item.endedAt) || item.endedAt < item.startedAt) ||
+            (item.status === 'completed' && item.count !== item.config.questions) ||
+            (item.status === 'ended' && item.count >= item.config.questions)) throw new Error('invalid round');
+        const {id, count, status, startedAt, endedAt, activeMs} = item;
+        sessions.set(id,{id,count,status,startedAt,endedAt,activeMs,config:normalizeRoundConfig(item.config)});
+        attempts.set(id, new Map());
+      }
+      for (const item of data.attempts) {
+        const session = sessions.get(item?.roundId);
+        const rows = attempts.get(item?.roundId);
+        const note = clefs[item?.clef]?.find(row => row[0]+row[1] === item.pitch);
+        if (!session || !note || !validInteger(item.number,1,session.count) || rows.has(item.number) ||
+            item.step !== note[2] || !outcomes.includes(item.outcome) || item.limitMs !== session.config.limitMs ||
+            !validMeasure(item.elapsedMs) || !validMeasure(item.timestamp) || item.timestamp < session.startedAt ||
+            (session.endedAt !== null && item.timestamp > session.endedAt) ||
+            (item.outcome === 'timeout' ? item.limitMs === null || item.elapsedMs !== item.limitMs :
+              item.limitMs !== null && item.elapsedMs >= item.limitMs)) throw new Error('invalid attempt');
+        const expected = session.config.clef === 'mixed' ?
+          (item.number <= Math.ceil(session.config.questions/2) ? 'bass' : 'treble') : session.config.clef;
+        if (expected !== item.clef || !getPool(item.clef,session.config.range).includes(note)) throw new Error('unexpected pitch');
+        const {roundId, number, clef, pitch, step, outcome, limitMs, elapsedMs, timestamp} = item;
+        rows.set(number,{roundId,number,clef,pitch,step,outcome,limitMs,elapsedMs,timestamp});
+      }
+      for (const item of sessions.values()) {
+        if (attempts.get(item.id).size !== item.count) throw new Error('incomplete backup');
+      }
+      const legacy = Object.create(null);
+      if (!data.legacy || typeof data.legacy !== 'object' || Array.isArray(data.legacy)) throw new Error('invalid legacy');
+      for (const [key,item] of Object.entries(data.legacy)) {
+        if (!validLegacy(key,item)) throw new Error('invalid legacy');
+        legacy[key] = {seen:item.seen,correct:item.correct,totalMs:item.totalMs};
+      }
+      return {sessions,attempts,legacy};
+    }
+    function validLegacy(key,item) {
+      return /^(treble|bass):[A-G][2-5]$/.test(key) && item &&
+        validInteger(item.seen,1,Number.MAX_SAFE_INTEGER) && validInteger(item.correct,0,item.seen) &&
+        validMeasure(item.totalMs);
+    }
+    function readSavedRoundConfig() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(roundSettingsKey) || 'null');
+        if (validRoundConfig(saved)) return normalizeRoundConfig(saved);
+      } catch (_) {}
+      return defaultRoundConfig();
+    }
+    function saveRoundConfig(config) {
+      try { localStorage.setItem(roundSettingsKey, JSON.stringify(config)); }
+      catch (_) { markStorageFailure(); }
+    }
+
+    let currentRound = null;
+    let roundPhase = 'idle';
+    let roundQuestion = null;
+    let roundPausedFrom = '';
+    let roundToken = 0;
+    let roundFrame = null;
+    let roundTimeout = null;
+    let feedbackSpent = 0;
+    let feedbackStarted = 0;
+    let feedbackLength = 0;
+    let roundAdvice = null;
+    let roundConflict = false;
+    let configDraft = readSavedRoundConfig();
+    let legacyLayout = null;
+    let broadByNote = new Map();
+    let comparableByNote = new Map();
+    let broadSummaries = new Map();
+    let comparableSummaries = new Map();
+    const inRoundMode = () => roundModes.includes(state.exercise);
+    const isRoundActive = () => currentRound?.status === 'active' && !roundConflict;
+    const limitText = ms => ms === null ? roundLabels.unlimited : `${ms/1000} 秒`;
+    const percent = (n,d) => d ? `${(100*n/d).toFixed(1).replace(/\.0$/,'')}%` : '—';
+    const milliseconds = ms => ms === null ? '—' : `${(ms/1000).toFixed(2)} 秒`;
+
+    function updateRoundInput(input) {
+      state.mode = input;
+      document.querySelectorAll('#inputMode button').forEach(button => button.classList.toggle('active',button.dataset.mode===input));
+      $('keyboardScroll').classList.toggle('hidden',input!=='piano');
+      $('pianoLabel').classList.toggle('hidden',input!=='piano');
+      $('solfegeKeys').classList.toggle('hidden',input!=='solfege');
+    }
+    function writeRoundForm(config) {
+      $('roundLimit').value = config.custom ? 'custom' : config.limitMs === null ? 'none' : String(config.limitMs);
+      $('roundCustom').value = String((config.limitMs ?? roundRules.limitMs)/1000);
+      $('roundCustom').disabled = !config.custom;
+      $('roundCustomWrap').classList.toggle('hidden',!config.custom);
+      for (const [key,id] of Object.entries(roundFieldIds)) {
+        const el = $(id);
+        if (typeof config[key] === 'boolean') el.checked = config[key];
+        else el.value = String(config[key]);
+      }
+    }
+    const roundFieldIds = {
+      clef:'roundClef', range:'roundRange', input:'roundInput', questions:'roundCount', showClock:'roundShowClock',
+      reveal:'roundReveal', auto:'roundAuto', target:'roundTarget', targetRounds:'roundTargetRounds',
+      decline:'roundDecline', declineRounds:'roundDeclineRounds'
+    };
+    function readRoundForm() {
+      const value = $('roundLimit').value;
+      const config = {
+        mode:state.exercise, custom:value === 'custom',
+        limitMs:value === 'none' ? null : value === 'custom' ? Math.round($('roundCustom').valueAsNumber*1000) : Number(value)
+      };
+      for (const [key,id] of Object.entries(roundFieldIds)) {
+        const el = $(id);
+        config[key] = el.type === 'checkbox' ? el.checked : el.type === 'number' ? el.valueAsNumber : el.value;
+      }
+      return config;
+    }
+    function roundConfigChanged() {
+      const config = readRoundForm();
+      $('roundCustom').disabled = !config.custom;
+      $('roundCustomWrap').classList.toggle('hidden',!config.custom);
+      if (!validRoundConfig(config)) return;
+      configDraft = config;
+      saveRoundConfig(config);
+    }
+    function refreshRoundControls() {
+      const enabled = inRoundMode();
+      const active = isRoundActive() || (!roundConflict && roundPhase === 'feedback');
+      const result = enabled && roundPhase === 'result';
+      document.body.classList.toggle('round-mode',enabled);
+      document.body.classList.toggle('round-active',enabled && active);
+      document.body.classList.toggle('round-busy',enabled && (active || result));
+      $('exercise').disabled = enabled && active;
+      $('historyOpen').classList.toggle('hidden',enabled && active);
+      $('roundConfig').classList.toggle('hidden',!enabled || active || result || roundConflict);
+      $('roundReturn').classList.toggle('hidden',!enabled || !roundConflict);
+      $('roundActions').classList.toggle('hidden',!enabled || !active);
+      $('roundResult').classList.toggle('hidden',!result);
+      $('roundPosition').textContent = currentRound ? `${currentRound.count} / ${currentRound.config.questions}` : '';
+      $('roundPause').disabled = currentRound?.status === 'completed';
+      $('roundEnd').disabled = currentRound?.status === 'completed';
+      $('roundPause').textContent = roundPhase === 'paused' ? roundLabels.resume : roundLabels.pause;
+      $('roundStart').disabled = !historyReady;
+      $('roundClock').classList.toggle('hidden',!(enabled && active && roundQuestion && roundQuestion.limitMs !== null &&
+        currentRound.config.showClock && (roundPhase === 'answering' ||
+          (roundPhase === 'paused' && roundPausedFrom === 'answering'))));
+      $('staffWrap').classList.toggle('round-covered',enabled && (roundPhase==='paused' || roundPhase==='idle' || result));
+      if (enabled && !roundQuestion) $('staffCaption').textContent = '';
+    }
+    function chooseMode(mode) {
+      if (isRoundActive() || roundPhase === 'feedback') return;
+      const wasRound = inRoundMode();
+      if (!wasRound && roundModes.includes(mode)) legacyLayout = {clef:state.clef,range:state.range,input:state.mode};
+      state.exercise = mode;
+      if (inRoundMode()) {
+        stopTransport();
+        roundConflict = false;
+        roundPhase = 'idle';
+        currentRound = null;
+        roundQuestion = null;
+        configDraft = {...configDraft,mode};
+        writeRoundForm(configDraft);
+        $('songOptions').classList.add('hidden');
+        $('rhythmControls').classList.add('hidden');
+        setFeedback('ready','✦',roundLabels.startHelp);
+        $('lessonDetails').open = true;
+      } else {
+        if (wasRound && legacyLayout) {
+          state.clef = legacyLayout.clef;
+          state.range = legacyLayout.range;
+          updateRoundInput(legacyLayout.input);
+        }
+        chooseQuestion();
+      }
+      refreshRoundControls();
+    }
+    function setRoundLayout(config) {
+      state.clef = config.clef;
+      state.range = config.range;
+      updateRoundInput(config.input);
+    }
+    function groupAttempts(rows) {
+      const groups = new Map();
+      for (const row of rows) {
+        const key = masteryKey(row);
+        if (!groups.has(key)) groups.set(key,[]);
+        groups.get(key).push(row);
+      }
+      return groups;
+    }
+    function indexAdaptiveHistory() {
+      const config = currentRound.config;
+      const comparableIds = new Set(rounds.filter(round =>
+        round.config.limitMs === config.limitMs && round.config.input === config.input).map(round => round.id));
+      const comparableRows = roundAttempts.filter(row => comparableIds.has(row.roundId));
+      broadByNote = groupAttempts(roundAttempts);
+      comparableByNote = groupAttempts(comparableRows);
+      broadSummaries = noteRecords(roundAttempts);
+      comparableSummaries = noteRecords(comparableRows);
+    }
+    function addToAdaptiveIndex(row) {
+      const key = masteryKey(row);
+      for (const [index,summaries] of [[broadByNote,broadSummaries],[comparableByNote,comparableSummaries]]) {
+        if (!index.has(key)) index.set(key,[]);
+        const rows = index.get(key);
+        rows.push(row);
+        summaries.set(key,noteRecords(rows).get(key));
+      }
+    }
+    function updateRoundRecord(record, attempt) {
+      const previous = rounds.find(item => item.id === record.id);
+      const next = {...record};
+      rounds = previous ? rounds.map(item => item.id === next.id ? next : item) : [...rounds,next];
+      if (attempt) {
+        roundAttempts.push(attempt);
+        if (next.config.mode === 'review') addToAdaptiveIndex(attempt);
+      }
+      currentRound = next;
+      return saveCheckpoint(previous, next, attempt);
+    }
+    function resetRoundCallbacks() {
+      roundToken++;
+      cancelAnimationFrame(roundFrame);
+      clearTimeout(roundTimeout);
+      roundFrame = null;
+      roundTimeout = null;
+      return roundToken;
+    }
+    function restoreRound(requested) {
+      if (isRoundActive()) return;
+      const saved = requested || rounds.filter(item => item.status === 'active').sort((a,b) => b.startedAt-a.startedAt)[0];
+      if (!saved) {
+        refreshRoundControls();
+        return;
+      }
+      chooseMode(saved.config.mode);
+      $('exercise').value = saved.config.mode;
+      currentRound = saved;
+      roundPhase = 'paused';
+      roundPausedFrom = 'presenting';
+      roundQuestion = null;
+      setRoundLayout(saved.config);
+      if (saved.config.mode === 'review') indexAdaptiveHistory();
+      $('lessonDetails').open = false;
+      setFeedback('ready','Ⅱ',roundLabels.resumed);
+      refreshRoundControls();
+    }
+    function startRound(config) {
+      if (!historyReady || historyMutation || isRoundActive() || document.hidden || !validRoundConfig(config)) return;
+      resetRoundCallbacks();
+      stopTransport();
+      roundConflict = false;
+      state.exercise = config.mode;
+      $('exercise').value = config.mode;
+      state.finished = false;
+      setRoundLayout(config);
+      configDraft = {...config};
+      saveRoundConfig(configDraft);
+      writeRoundForm(configDraft);
+      $('lessonDetails').open = false;
+      updateRoundRecord({id:newId(),config:{...config},status:'active',count:0,activeMs:0,startedAt:Date.now(),endedAt:null});
+      if (config.mode === 'review') indexAdaptiveHistory();
+      presentRoundQuestion();
+      $('roundActions').scrollIntoView?.({block:'nearest'});
+    }
+    function presentRoundQuestion() {
+      if (!isRoundActive()) return;
+      const config = currentRound.config;
+      const clef = config.clef === 'mixed' ?
+        (currentRound.count < Math.ceil(config.questions/2) ? 'bass' : 'treble') : config.clef;
+      const pool = getPool(clef,config.range).map(row => makeNote(row[0]+row[1],clef));
+      const last = currentRound.count ? roundAttempts.find(row =>
+        row.roundId===currentRound.id && row.number===currentRound.count) : null;
+      const note = selectRoundNote(pool,last && masteryKey(last),config.mode,candidate => {
+        const key = masteryKey(candidate);
+        return adaptiveWeight(broadSummaries.get(key),comparableSummaries.get(key),mastery[key],Date.now());
+      });
+      roundQuestion = {note, number:currentRound.count+1, limitMs:config.limitMs, settled:false, spentMs:0, startedAt:null};
+      state.sequence = [note];
+      state.position = 0;
+      state.finished = false;
+      roundPhase = 'presenting';
+      setFeedback('ready','♩',roundLabels.preparing);
+      refreshRoundControls();
+      renderPiano();
+      drawStaff();
+      scheduleRoundPaint();
+    }
+    function scheduleRoundPaint() {
+      const token = resetRoundCallbacks();
+      if (document.hidden) {
+        pauseRound(roundLabels.background);
+        return;
+      }
+      roundFrame = requestAnimationFrame(() => {
+        if (token !== roundToken) return;
+        roundFrame = requestAnimationFrame(() => {
+          if (token !== roundToken || roundPhase !== 'presenting') return;
+          if (document.hidden) { pauseRound(roundLabels.background); return; }
+          roundPhase = 'answering';
+          roundQuestion.startedAt = performance.now();
+          setFeedback('ready','♩',roundLabels.answering);
+          refreshRoundControls();
+          scheduleRoundDeadline(token);
+        });
+      });
+    }
+    function renderRoundClock() {
+      if (!roundQuestion || roundQuestion.limitMs === null) return;
+      const remaining = Math.max(0,roundQuestion.limitMs-clockElapsed(roundQuestion,performance.now()));
+      $('roundTime').textContent = `${(Math.ceil(remaining/100)/10).toFixed(1)} 秒`;
+      $('roundBar').value = remaining/roundQuestion.limitMs;
+    }
+    function scheduleRoundDeadline(token) {
+      if (roundQuestion.limitMs === null) return;
+      const remaining = roundQuestion.limitMs-clockElapsed(roundQuestion,performance.now());
+      roundTimeout = setTimeout(() => {
+        if (token !== roundToken || roundPhase !== 'answering') return;
+        if (document.hidden) { pauseRound(roundLabels.background); return; }
+        if (!settleRound(false,true)) scheduleRoundDeadline(token);
+      },Math.max(0,Math.ceil(remaining)));
+      if (currentRound.config.showClock) {
+        cancelAnimationFrame(roundFrame);
+        const update = () => {
+          if (token !== roundToken || roundPhase !== 'answering') return;
+          renderRoundClock();
+          roundFrame = requestAnimationFrame(update);
+        };
+        update();
+      }
+    }
+    function roundAnswer(value,isPiano) {
+      if (!isRoundActive() || roundPhase !== 'answering') return;
+      if (document.hidden) { pauseRound(roundLabels.background); return; }
+      const note = roundQuestion.note;
+      const matched = isPiano ? value===note.pitch : String(value)===note.answer;
+      if (settleRound(matched,false)) {
+        const letter = Object.keys(solfege).find(key => solfege[key]===String(value));
+        if (isPiano || letter) playTone(isPiano ? value : letter+note.octave);
+      }
+    }
+    function settleRound(matched,expired) {
+      const decision = decideAttempt(roundQuestion,roundPhase,performance.now(),matched,expired);
+      if (!decision) return false;
+      roundQuestion.settled = true;
+      roundPhase = 'feedback';
+      resetRoundCallbacks();
+      const note = roundQuestion.note;
+      const {outcome,elapsedMs} = decision;
+      const timestamp = Math.max(Date.now(),currentRound.startedAt);
+      const attempt = {roundId:currentRound.id,number:roundQuestion.number,clef:note.clef,pitch:note.pitch,
+        step:note.step,limitMs:roundQuestion.limitMs,outcome,elapsedMs,timestamp};
+      updateRoundRecord({...currentRound,count:attempt.number,activeMs:currentRound.activeMs+elapsedMs,
+        status:attempt.number === currentRound.config.questions ? 'completed' : 'active',
+        endedAt:attempt.number === currentRound.config.questions ? timestamp : null},attempt);
+      note.status = outcome === 'timeout' ? 'missed' : outcome;
+      const show = currentRound.config.reveal && outcome !== 'correct';
+      const label = currentRound.config.input==='solfege' ? note.answer : note.pitch;
+      setFeedback(outcome==='correct'?'correct':'wrong',outcome==='correct'?'✓':'×',
+        roundLabels[outcome]+(show ? ` · ${label}` : ''));
+      feedbackSpent = 0;
+      feedbackLength = show ? roundRules.revealMs : roundRules.feedbackMs;
+      feedbackStarted = performance.now();
+      renderRoundClock();
+      $('roundPosition').textContent = `${currentRound.count} / ${currentRound.config.questions}`;
+      $('roundClock').classList.add('hidden');
+      drawStaff();
+      scheduleNextRoundQuestion();
+      return true;
+    }
+    function scheduleNextRoundQuestion() {
+      const token = resetRoundCallbacks();
+      feedbackStarted = performance.now();
+      roundTimeout = setTimeout(() => {
+        if (token !== roundToken || roundPhase !== 'feedback') return;
+        if (currentRound.status === 'completed') showRoundResult();
+        else if (document.hidden) pauseRound(roundLabels.background);
+        else presentRoundQuestion();
+      },Math.max(0,feedbackLength-feedbackSpent));
+    }
+    function pauseRound(message = roundLabels.paused, pausedAt = performance.now()) {
+      if (!isRoundActive() || !['presenting','answering','feedback'].includes(roundPhase)) return;
+      const now = Math.min(pausedAt,performance.now());
+      if (roundPhase === 'answering') {
+        const elapsed = clockElapsed(roundQuestion,now);
+        roundQuestion.spentMs = roundQuestion.limitMs === null ? elapsed : Math.min(elapsed,roundQuestion.limitMs-1);
+        roundQuestion.startedAt = null;
+      }
+      if (roundPhase === 'feedback') feedbackSpent += Math.max(0,now-feedbackStarted);
+      roundPausedFrom = roundPhase;
+      roundPhase = 'paused';
+      resetRoundCallbacks();
+      renderRoundClock();
+      setFeedback('ready','Ⅱ',message);
+      refreshRoundControls();
+    }
+    function resumeRound() {
+      if (!isRoundActive() || roundPhase !== 'paused' || document.hidden) return;
+      if (!roundQuestion) { presentRoundQuestion(); return; }
+      if (roundPausedFrom === 'feedback') {
+        roundPhase = 'feedback';
+        setFeedback('ready','♩',roundLabels.preparing);
+        refreshRoundControls();
+        scheduleNextRoundQuestion();
+        return;
+      }
+      roundPhase = 'presenting';
+      setFeedback('ready','♩',roundLabels.preparing);
+      refreshRoundControls();
+      scheduleRoundPaint();
+    }
+    function endRound() {
+      if (!isRoundActive()) return;
+      const working = roundQuestion && !roundQuestion.settled &&
+        (roundPhase === 'answering' || roundPhase === 'paused' || roundPhase === 'presenting');
+      const elapsed = working ? clockElapsed(roundQuestion,performance.now()) : 0;
+      updateRoundRecord({...currentRound,status:'ended',
+        endedAt:Math.max(Date.now(),currentRound.startedAt,...roundAttempts.filter(row=>row.roundId===currentRound.id).map(row=>row.timestamp)),
+        activeMs:currentRound.activeMs+(roundQuestion?.limitMs === null ? elapsed : Math.min(elapsed,roundQuestion?.limitMs ?? 0))});
+      showRoundResult();
+    }
+    function applyRoundAdvice() {
+      if (!roundAdvice?.limitMs) return;
+      configDraft = {...currentRound.config,limitMs:roundAdvice.limitMs,custom:false};
+      saveRoundConfig(configDraft);
+      writeRoundForm(configDraft);
+      $('roundRecommendation').textContent = `${roundLabels.autoApplied} ${limitText(roundAdvice.limitMs)}`;
+      $('roundApply').classList.add('hidden');
+    }
+    function showRoundResult() {
+      resetRoundCallbacks();
+      roundPhase = 'result';
+      roundAdvice = difficultyAdvice(currentRound,rounds,roundAttempts);
+      const rows = roundAttempts.filter(row => row.roundId === currentRound.id);
+      $('roundResultTitle').textContent = roundLabels[currentRound.status];
+      $('roundResultMetrics').textContent =
+        `${rows.length} / ${currentRound.config.questions} 题 · ${limitText(currentRound.config.limitMs)}`;
+      const stats = summarizeAttempts(rows);
+      $('roundResultMetrics').textContent += ` · ${roundLabels.correct} ${stats.correct} · ${roundLabels.wrong} ${stats.wrong} · ${roundLabels.timeout} ${stats.timeout}`;
+      renderMetrics($('roundResultStats'),stats,currentRound.activeMs);
+      $('roundRecommendation').textContent = roundAdvice.limitMs ?
+        `${roundAdvice.message} ${limitText(roundAdvice.limitMs)}` : roundAdvice.message;
+      $('roundApply').classList.toggle('hidden',!roundAdvice.limitMs || currentRound.config.auto);
+      if (roundAdvice.limitMs && currentRound.config.auto) applyRoundAdvice();
+      refreshRoundControls();
+      $('roundResult').scrollIntoView?.({block:'nearest'});
+    }
+
+    const historyFilterIds = {
+      mode:'historyMode', limitMs:'historyLimit', clef:'historyClef', range:'historyRange',
+      input:'historyInput', noteClef:'historyNoteClef'
+    };
+    const metricLabels = {
+      complete:'完整轮', last:'最近练习', position:'谱面位置（底线为 0）',
+      values:'查看逐轮数值', older:'更早的轮次', newer:'较新的轮次'
+    };
+    function appendText(parent, tag, value, className) {
+      const node = document.createElement(tag);
+      node.textContent = value;
+      if (className) node.className = className;
+      parent.appendChild(node);
+      return node;
+    }
+    function renderMetrics(destination, stats, activeMs, sessions) {
+      destination.textContent = '';
+      const metrics = [
+        [roundLabels.elapsed,milliseconds(activeMs)],
+        [roundLabels.attempts,stats.seen],
+        [roundLabels.accuracy,percent(stats.correct,stats.seen)],
+        [roundLabels.timeoutRate,percent(stats.timeout,stats.seen)],
+        [roundLabels.withinRate,percent(stats.within,stats.seen)],
+        [roundLabels.mean,milliseconds(stats.mean)],
+        [roundLabels.median,milliseconds(stats.median)],
+        [roundLabels.p90,stats.p90 === null ? roundLabels.sample : milliseconds(stats.p90)]
+      ];
+      if (sessions) metrics.unshift([roundLabels.sessions,`${sessions.length}（${metricLabels.complete} ${sessions.filter(item=>item.status==='completed').length}）`]);
+      for (const [label,value] of metrics) {
+        const tile = document.createElement('div');
+        tile.className = 'stat';
+        appendText(tile,'div',label,'stat-label');
+        appendText(tile,'div',String(value),'stat-value');
+        destination.appendChild(tile);
+      }
+    }
+    function roundDescription(config) {
+      return [roundLabels[config.mode],limitText(config.limitMs),roundLabels[config.clef],
+        roundLabels[config.range],roundLabels[config.input],`${config.questions} 题`].join(' · ');
+    }
+    function updateHistoryLimits() {
+      const choices = new Set([...roundRules.levels.map(String),'none']);
+      for (const round of rounds) choices.add(round.config.limitMs===null ? 'none' : String(round.config.limitMs));
+      const select = $('historyLimit');
+      const selected = select.value;
+      select.textContent = '';
+      const add = (value,label) => {
+        const option = appendText(select,'option',label);
+        option.value = value;
+      };
+      add('',roundLabels.all);
+      for (const choice of choices) add(choice,limitText(choice==='none'?null:Number(choice)));
+      select.value = choices.has(selected) ? selected : '';
+    }
+    function readHistoryFilters() {
+      return Object.fromEntries(Object.entries(historyFilterIds).map(([key,id]) => [key,$(id).value]));
+    }
+    function renderHistory() {
+      const filters = readHistoryFilters();
+      const summaries = rounds.filter(round => Object.entries(filters).every(([key,value]) =>
+        !value || key==='noteClef' || String(round.config[key] ?? 'none')===value));
+      const ids = new Set(summaries.map(round => round.id));
+      const rows = roundAttempts.filter(row => ids.has(row.roundId) && (!filters.noteClef || row.clef===filters.noteClef));
+      const matched = new Set(rows.map(row => row.roundId));
+      const sessions = filters.noteClef ? summaries.filter(round => matched.has(round.id)) : summaries;
+      const activeMs = filters.noteClef ? rows.reduce((sum,row) => sum+row.elapsedMs,0) :
+        sessions.reduce((sum,round) => sum+round.activeMs,0);
+      renderMetrics($('historyMetrics'),summarizeAttempts(rows),activeMs,sessions);
+      renderHistoryNotes(rows,filters.noteClef);
+      renderHistoryTrends(rows,sessions);
+      renderHistoryRounds(sessions);
+      const legacy = Object.entries(mastery).filter(([key,row]) => validLegacy(key,row));
+      const seen = legacy.reduce((sum,[,row]) => sum+row.seen,0);
+      const correct = legacy.reduce((sum,[,row]) => sum+row.correct,0);
+      $('legacyMetrics').textContent = seen ? `${seen} 音 · ${roundLabels.accuracy} ${percent(correct,seen)}` : '—';
+      $('historyImport').disabled = isRoundActive() || !historyReady;
+      $('historyClear').disabled = isRoundActive() || !historyReady;
+      $('historyExport').disabled = !historyReady;
+    }
+    function renderHistoryNotes(rows, selectedClef) {
+      const records = noteRecords(rows);
+      const heat = $('historyHeatmap');
+      heat.textContent = '';
+      for (const clef of ['treble','bass']) {
+        if (selectedClef && selectedClef !== clef) continue;
+        const totals = summarizeAttempts(rows.filter(row=>row.clef===clef));
+        appendText(heat,'h3',`${roundLabels[clef]} · ${totals.seen} 音 · ${percent(totals.correct,totals.seen)}`);
+        const grid = document.createElement('div');
+        grid.className = 'note-heat';
+        for (const [letter,octave,step] of clefs[clef]) {
+          const pitch = letter+octave;
+          const note = records.get(masteryKey({clef,pitch}));
+          const cell = document.createElement('div');
+          cell.className = 'note-cell';
+          if (note && note.seen >= roundRules.minNoteSamples) {
+            cell.dataset.level = String(Math.min(3,Math.floor(4*note.correct/note.seen)));
+          }
+          appendText(cell,'strong',pitch);
+          appendText(cell,'small',note && note.seen >= roundRules.minNoteSamples ?
+            `${percent(note.correct,note.seen)} · ${note.seen} 次` :
+            `${roundLabels.sample} · ${note?.seen || 0} 次`);
+          if (note) {
+            appendText(cell,'small',`${roundLabels.accuracy} ${percent(note.correct,note.seen)} · ${milliseconds(note.mean)}`);
+            cell.title = `${metricLabels.position} ${step} · ${roundLabels.accuracy} ${percent(note.correct,note.seen)} · ${metricLabels.last} ${new Date(note.lastAt).toLocaleString()}`;
+          }
+          grid.appendChild(cell);
+        }
+        heat.appendChild(grid);
+      }
+      const list = $('historyWeak');
+      list.textContent = '';
+      const ranked = Array.from(records.values()).filter(note => note.seen >= roundRules.minNoteSamples)
+        .sort((a,b) => a.correct/a.seen-b.correct/b.seen || b.timeout/b.seen-a.timeout/a.seen || (b.mean||0)-(a.mean||0));
+      if (!ranked.length) appendText(list,'p',roundLabels.noRanking,'field-help');
+      for (const note of ranked.slice(0,10)) {
+        appendText(list,'p',`${roundLabels[note.clef]} ${note.pitch} · ${percent(note.correct,note.seen)} · ${roundLabels.timeout} ${note.timeout} · ${milliseconds(note.mean)} · ${note.seen} 次`);
+      }
+    }
+    function renderHistoryTrends(rows,sessions) {
+      const target = $('historyTrends');
+      target.textContent = '';
+      const byRound = new Map();
+      for (const row of rows) {
+        if (!byRound.has(row.roundId)) byRound.set(row.roundId,[]);
+        byRound.get(row.roundId).push(row);
+      }
+      const groups = new Map();
+      for (const round of sessions.slice().sort((a,b)=>a.startedAt-b.startedAt)) {
+        if (!byRound.has(round.id)) continue;
+        const key = roundProfile(round.config);
+        if (!groups.has(key)) groups.set(key,[]);
+        groups.get(key).push({round, stats:summarizeAttempts(byRound.get(round.id))});
+      }
+      if (!groups.size) appendText(target,'p',roundLabels.empty);
+      for (const items of groups.values()) {
+        const section = document.createElement('details');
+        section.className = 'history-trend';
+        section.open = groups.size === 1;
+        appendText(section,'summary',`${roundDescription(items[0].round.config)} · ${items.length} 轮`);
+        const page = document.createElement('div');
+        section.appendChild(page);
+        const navigation = document.createElement('div');
+        navigation.className = 'round-buttons trend-navigation';
+        const older = appendText(navigation,'button',metricLabels.older,'ghost-btn');
+        const newer = appendText(navigation,'button',metricLabels.newer,'ghost-btn');
+        const position = appendText(navigation,'span','');
+        const pageSize = roundRules.trendPageSize;
+        let end = items.length;
+        function renderPage() {
+          const start = Math.max(0,end-pageSize);
+          const visible = items.slice(start,end);
+          page.textContent = '';
+          const metrics = [
+            [roundLabels.accuracy, data=>100*data.correct/data.seen,100,'%'],
+            [roundLabels.mean,data=>data.mean===null?null:data.mean/1000,null,' 秒'],
+            [roundLabels.timeoutRate,data=>100*data.timeout/data.seen,100,'%']
+          ];
+          for (const [label,calculate,max,unit] of metrics) {
+            appendText(page,'h4',label);
+            const chart = document.createElement('div');
+            chart.className = 'trend-chart';
+            chart.setAttribute('role','img');
+            const values = visible.map(item=>calculate(item.stats));
+            chart.setAttribute('aria-label',`${label} · ${values.map(value=>value===null?'—':`${value.toFixed(2)}${unit}`).join('、')}`);
+            const ceiling = max || Math.max(.01,...values.filter(value=>value!==null));
+            for (let i=0; i<visible.length; i++) {
+              const value = values[i];
+              const bar = document.createElement('span');
+              bar.title = `${new Date(visible[i].round.startedAt).toLocaleString()} · ${value===null?'—':value.toFixed(2)+unit}`;
+              bar.style.height = `${value===null?0:Math.max(2,100*value/ceiling)}%`;
+              bar.dataset.missing = String(value===null);
+              chart.appendChild(bar);
+            }
+            page.appendChild(chart);
+          }
+          const detail = document.createElement('details');
+          appendText(detail,'summary',metricLabels.values);
+          for (const item of visible.slice().reverse()) {
+            const {stats,round} = item;
+            appendText(detail,'p',`${new Date(round.startedAt).toLocaleString()} · ${roundLabels[round.status]} · ${stats.seen} 音 · ${roundLabels.accuracy} ${percent(stats.correct,stats.seen)} · ${milliseconds(stats.mean)} · ${roundLabels.timeoutRate} ${percent(stats.timeout,stats.seen)}`);
+          }
+          page.appendChild(detail);
+          older.disabled = start === 0;
+          newer.disabled = end === items.length;
+          position.textContent = `${start+1}–${end} / ${items.length}`;
+        }
+        older.addEventListener('click',()=>{end -= pageSize;renderPage();});
+        newer.addEventListener('click',()=>{end = Math.min(items.length,end+pageSize);renderPage();});
+        if (items.length > pageSize) section.appendChild(navigation);
+        renderPage();
+        target.appendChild(section);
+      }
+    }
+    function renderHistoryRounds(sessions) {
+      const pending = $('historyPending');
+      pending.textContent = '';
+      for (const round of sessions.filter(item=>item.status==='active')) {
+        const button = appendText(pending,'button',`${roundLabels.resume} · ${roundDescription(round.config)} · ${round.count} / ${round.config.questions}`,'ghost-btn');
+        button.disabled = isRoundActive();
+        button.addEventListener('click',() => {
+          toggleHistory(false);
+          restoreRound(round);
+        });
+      }
+    }
+    function toggleHistory(open) {
+      if (open && isRoundActive()) pauseRound();
+      $('historyPage').classList.toggle('hidden',!open);
+      document.body.classList.toggle('history-open',open);
+      if (open) {
+        updateHistoryLimits();
+        renderHistory();
+        $('historyTitle').focus();
+        $('historyPage').scrollIntoView({block:'start'});
+      } else {
+        $('historyOpen').focus();
+      }
+    }
+    function exportRoundHistory() {
+      const legacy = Object.fromEntries(Object.entries(mastery).filter(([key,item])=>validLegacy(key,item)));
+      const data = {kind:roundDbName, version:roundRules.version, rounds, attempts:roundAttempts, legacy};
+      const url = URL.createObjectURL(new Blob([JSON.stringify(data,null,2)], {type:'application/json'}));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `staff-practice-${new Date().toISOString().slice(0,10)}.json`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(()=>URL.revokeObjectURL(url),1000);
+    }
+    function sameSavedRound(a,b) {
+      return ['id','count','status','startedAt','endedAt','activeMs'].every(key=>a[key]===b[key]) &&
+        Object.keys(defaultRoundConfig()).every(key=>a.config[key]===b.config[key]);
+    }
+    let historyMutation = false;
+    async function importRoundHistory(file) {
+      if (!file || historyMutation || isRoundActive()) return;
+      const status = $('historyMessage');
+      historyMutation = true;
+      try {
+        const data = validateRoundBackup(JSON.parse(await file.text()));
+        const size = Array.from(data.attempts.values()).reduce((sum,rows)=>sum+rows.size,0);
+        if (!window.confirm(`将合并 ${data.sessions.size} 轮、${size} 题和 ${Object.keys(data.legacy).length} 项旧版累计。重合轮次和旧版音符保留本机记录。继续导入？`)) return;
+        await storageQueue;
+        let conflicts = 0;
+        await writeRoundHistory((sessions,attempts) => {
+          for (const [id,round] of data.sessions) {
+            const existing = sessions.get(id);
+            existing.onsuccess = () => {
+              if (existing.result) {
+                if (!sameSavedRound(existing.result,round)) conflicts++;
+                return;
+              }
+              sessions.add(round);
+              for (const row of data.attempts.get(id).values()) attempts.add(row);
+            };
+          }
+        });
+        const saved = await readRoundHistory();
+        rounds = saved.sessions;
+        roundAttempts = saved.attempts;
+        const legacy = {...data.legacy,...mastery};
+        try {localStorage.setItem(legacyKey,JSON.stringify(legacy)); mastery = legacy;}
+        catch (_) {mastery = legacy;markStorageFailure();}
+        renderMastery();
+        updateHistoryLimits();
+        renderHistory();
+        status.textContent = conflicts ? `${roundLabels.saved} ${roundLabels.conflict}` : roundLabels.saved;
+      } catch (_) {
+        status.textContent = roundLabels.badImport;
+      } finally {
+        historyMutation = false;
+        $('historyFile').value = '';
+      }
+    }
+    async function clearRoundHistory() {
+      if (historyMutation || isRoundActive() || !window.confirm(roundLabels.clearFirst) || !window.confirm(roundLabels.clearSecond)) return;
+      historyMutation = true;
+      await storageQueue;
+      try {
+        await writeRoundHistory((sessions,attempts) => {sessions.clear();attempts.clear();});
+        rounds = [];
+        roundAttempts = [];
+        mastery = {};
+        let removedLegacy = true;
+        try { localStorage.removeItem(legacyKey); } catch (_) { removedLegacy = false; }
+        currentRound = null;
+        roundQuestion = null;
+        roundPhase = 'idle';
+        if (inRoundMode()) chooseMode(state.exercise);
+        renderMastery();
+        updateHistoryLimits();
+        renderHistory();
+        $('historyMessage').textContent = removedLegacy ? roundLabels.cleared : roundLabels.clearError;
+      } catch (_) {
+        $('historyMessage').textContent = roundLabels.clearError;
+      } finally {
+        historyMutation = false;
+      }
+    }
+
+    function addOptions(id, options) {
+      const select = $(id);
+      for (const [value,label] of options) {
+        const option = appendText(select,'option',label);
+        option.value = value;
+      }
+    }
+    function setupRoundViews() {
+      document.querySelectorAll('[data-round-text]').forEach(el => {el.textContent = roundLabels[el.dataset.roundText];});
+      const options = keys => keys.map(key=>[key,roundLabels[key]]);
+      const clefOptions = options(['treble','bass','mixed']);
+      const rangeOptions = options(['basic','extend','mix']);
+      const inputOptions = options(['piano','solfege']);
+      addOptions('roundClef',clefOptions);
+      addOptions('roundRange',rangeOptions);
+      addOptions('roundInput',inputOptions);
+      addOptions('roundLimit',[['none',roundLabels.unlimited],...roundRules.levels.map(ms=>[String(ms),limitText(ms)]),['custom',roundLabels.custom]]);
+      for (const [id,choices] of Object.entries({
+        historyMode:options(roundModes), historyClef:clefOptions, historyRange:rangeOptions,
+        historyInput:inputOptions, historyNoteClef:clefOptions.slice(0,2)
+      })) addOptions(id,[['',roundLabels.all],...choices]);
+      $('roundCustom').min = String(roundRules.minCustomMs/1000);
+      $('roundCustom').max = String(roundRules.maxCustomMs/1000);
+      $('roundCount').max = String(roundRules.maxQuestions);
+      $('roundTargetRounds').max = String(roundRules.maxComparisonRounds);
+      $('roundDeclineRounds').max = String(roundRules.maxComparisonRounds);
+      writeRoundForm(configDraft);
+      $('roundConfig').addEventListener('change',roundConfigChanged);
+      $('roundConfig').addEventListener('submit',event=>{
+        event.preventDefault();
+        const config = readRoundForm();
+        if (!validRoundConfig(config)) {
+          $('roundFormMessage').textContent = roundLabels.badInput;
+          return;
+        }
+        $('roundFormMessage').textContent = '';
+        startRound(config);
+      });
+      $('roundPause').addEventListener('click',()=>roundPhase==='paused' ? resumeRound() : pauseRound());
+      $('roundEnd').addEventListener('click',endRound);
+      $('roundApply').addEventListener('click',applyRoundAdvice);
+      $('roundAgain').addEventListener('click',()=>startRound(currentRound.config));
+      $('roundNext').addEventListener('click',()=>startRound(configDraft));
+      $('roundBack').addEventListener('click',()=>chooseMode(state.exercise));
+      $('roundReload').addEventListener('click',async()=>{
+        currentRound = null;
+        roundConflict = false;
+        roundPhase = 'idle';
+        chooseMode(state.exercise);
+        await loadRoundHistory();
+      });
+      $('historyOpen').addEventListener('click',()=>toggleHistory(true));
+      $('historyClose').addEventListener('click',()=>toggleHistory(false));
+      $('historyFilters').addEventListener('change',renderHistory);
+      $('historyExport').addEventListener('click',exportRoundHistory);
+      $('historyImport').addEventListener('click',()=>$('historyFile').click());
+      $('historyFile').addEventListener('change',event=>importRoundHistory(event.target.files[0]));
+      $('historyClear').addEventListener('click',clearRoundHistory);
+    }
+
+    $('exercise').addEventListener('change',()=>chooseMode($('exercise').value));
     $('song').addEventListener('change',()=>{state.song=$('song').value;chooseQuestion();});
     $('pacing').addEventListener('change',updatePacing);
     $('tempo').addEventListener('input',()=>{$('tempoValue').textContent=$('tempo').value;});
@@ -799,8 +2036,23 @@
     let resizeFrame;
     new ResizeObserver(()=>{cancelAnimationFrame(resizeFrame);resizeFrame=requestAnimationFrame(()=>{if(state.sequence.length){drawStaff();if(state.mode==='piano')renderPiano();}});}).observe($('staffWrap'));
     landscape.addEventListener('change',applyLayout);
-    document.addEventListener('visibilitychange',()=>{if(document.hidden&&state.running)chooseQuestion();});
+    document.addEventListener('visibilitychange',event=>{
+      if (!document.hidden) return;
+      if (isRoundActive()) pauseRound(roundLabels.background, event.timeStamp || performance.now());
+      else if (state.running) chooseQuestion();
+    });
+    try { mastery = loadLegacy(localStorage.getItem(legacyKey)); } catch (_) {}
+    window.addEventListener('storage',event=>{
+      if (event.key !== legacyKey && event.key !== null) return;
+      try {
+        mastery = loadLegacy(event.newValue);
+        renderMastery();
+        if (document.body.classList.contains('history-open')) renderHistory();
+      } catch (_) {}
+    });
+    setupRoundViews();
     chooseQuestion();updateStats();applyLayout();
+    loadRoundHistory();
     setInterval(()=>{const s=Math.floor((Date.now()-state.startedAt)/1000);$('timer').textContent=`${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;},1000);
 
 </script>
