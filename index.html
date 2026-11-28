@@ -324,6 +324,8 @@
     .round-primary { background: var(--blue-soft); color: var(--ready-ink); font-weight: 700; }
     .round-clock { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0 8px 4px; font: 12px system-ui; }
     .round-clock progress { accent-color: var(--blue); width: min(78%,260px); height: 8px; }
+    .landscape.round-active .staff-meta { display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 20px; }
+    .landscape.round-active .round-clock { width: min(45%,300px); padding: 0; }
     #roundTime { min-width: 4.5em; font-variant-numeric: tabular-nums; }
     .round-storage:empty { display: none; }
     .round-covered #staff { visibility: hidden; }
@@ -334,14 +336,18 @@
     .round-mode:not(.round-active) .staff-wrap, .round-mode:not(.round-active) .input-controls,
     .round-mode:not(.round-active) .keyboard-scroll, .round-mode:not(.round-active) .piano-label,
     .round-mode:not(.round-active) .keys, .round-active .piano-label { display: none; }
+    .round-active .practice-top > div:first-child { display: none; }
     .round-active #feedback { min-height: 35px; }
     .round-active #feedbackText { white-space: normal; }
     .landscape.round-mode:not(.round-active) .practice { height: auto; min-height: 0; display: block; }
     .landscape.round-mode:not(.round-active) .lesson-details { height: auto; margin: 7px 0; }
     .landscape.round-mode:not(.round-active) .lesson-details > summary { position: static; }
     .landscape.round-mode:not(.round-active) .lesson-details[open] { position: static; max-height: none; padding: 0; box-shadow: none; border: 0; }
-    .landscape.round-active .input-controls { flex: 0 0 36px; }
-    .landscape.round-active .check-label { min-height: 32px; }
+    .landscape.round-active #focusToggle { display: none; }
+    .landscape.round-active .input-controls {
+      position: absolute; left: 10px; top: 8px; margin: 0; height: 44px; z-index: 1;
+    }
+    .landscape.round-active .check-label { min-height: 44px; }
     .landscape.round-active #roundPosition { font-size: 12px; }
     .landscape.round-active .practice-actions { flex-wrap: nowrap; }
     .history-open .app > .hero, .history-open .app > .stats, .history-open .app > .layout { display: none; }
@@ -456,9 +462,11 @@
         <p class="field-help round-storage" id="roundStorage" role="status"></p>
         <div class="staff-wrap" id="staffWrap">
           <svg id="staff" role="img" aria-label="五线谱练习，按谱面从左到右作答"></svg>
-          <div class="staff-caption" id="staffCaption"></div>
-          <div class="round-clock hidden" id="roundClock">
-            <span id="roundTime"></span><progress id="roundBar" max="1" value="1" aria-label="单音剩余时间"></progress>
+          <div class="staff-meta">
+            <div class="staff-caption" id="staffCaption"></div>
+            <div class="round-clock hidden" id="roundClock">
+              <span id="roundTime"></span><progress id="roundBar" max="1" value="1" aria-label="单音剩余时间"></progress>
+            </div>
           </div>
         </div>
         <div class="phrase-status"><div class="phrase-track"><div id="phraseFill"></div></div><span id="phraseProgress"></span></div>
@@ -681,13 +689,19 @@
       const {width,capacity,start,end} = visibleWindow();
       const {beatsPerBar,pickupOffset} = songTiming();
       const compact=landscape.matches||state.manualLandscape;
-      const dual = !inRoundMode() && state.exercise !== 'songs' && (!compact || state.clef === 'mixed');
-      const height = dual ? (compact?208:316) : (compact?90:192);
-      const bottoms = inRoundMode() ? {treble:compact?52:112,bass:compact?52:112} : compact ? {treble:dual?74:52,bass:dual?172:52} : {treble:112,bass:258};
-      const left = 60, right = width - 13, gap = compact?(dual?10:8):14, stepUnit = gap/2;
+      const roundMode = inRoundMode();
+      const compactRound = compact && roundMode;
+      const dual = state.exercise !== 'songs';
+      let height = dual ? (compact ? 208 : 316) : (compact ? 90 : 192);
+      let bottoms = compact ? {treble:dual?74:52,bass:dual?172:52} : {treble:112,bass:258};
+      if (roundMode) {
+        height = compactRound ? 160 : 252;
+        bottoms = compactRound ? {treble:62,bass:131} : {treble:102,bass:208};
+      }
+      const left = 60, right = width - 13, gap = compact ? (dual ? 10 : 8) : 14, stepUnit = gap/2;
       const radius=compact?7.5:10, stemLength=compact?28:39;
       svg.setAttribute('viewBox',`0 0 ${width} ${height}`);
-      const activeClefs = dual ? ['treble','bass'] : [inRoundMode() ? currentNote().clef : state.exercise === 'songs' ? 'treble' : state.clef];
+      const activeClefs = dual ? ['treble','bass'] : ['treble'];
       const staff = activeClefs.map(clef => {
         const bottom = bottoms[clef];
         const lines = Array.from({length:5},(_,i) => `<line x1="${left}" y1="${bottom-i*gap}" x2="${right}" y2="${bottom-i*gap}" class="staff-line"/>`).join('');
@@ -696,7 +710,10 @@
       const count = end-start;
       const available = right-left-35;
       let beat = state.sequence.slice(0,start).reduce((sum,n) => sum+n.beats,0);
-      const markup = state.sequence.slice(start,end).map((note,offset) => {
+      const warmingUp = roundMode && (roundPhase === 'warmup' ||
+        (roundPhase === 'paused' && roundPausedFrom === 'warmup'));
+      const visibleNotes = warmingUp ? [] : state.sequence.slice(start,end);
+      const markup = visibleNotes.map((note,offset) => {
         const index = start+offset;
         const x = left + 28 + (offset+.5)*available/count;
         const bottom = bottoms[note.clef], y = bottom-note.step*stepUnit;
@@ -903,6 +920,7 @@
       version: 1,
       levels: [3000, 2000, 1500, 1000, 800, 500],
       limitMs: 2000,
+      warmupMs: 2000,
       questions: 50,
       maxQuestions: 500,
       minCustomMs: 100,
@@ -944,6 +962,7 @@
       startHelp: '设置好后开始。一题只认一个音，首次作答即结算。',
       paused: '已暂停。准备好后点“继续”。', background: '已因页面进入后台暂停。回来后点“继续”。',
       resumed: '发现未完成的轮次。继续时会重新呈现未结算的音。',
+      warmup: seconds => `准备开始 · ${seconds}`,
       preparing: '准备下一音…', answering: '识别当前音符', correct: '正确', wrong: '答错',
       timeout: '超时', hiddenClock: '时间仍在后台计算', result: '本轮结果',
       completed: '本轮完成', ended: '本轮提前结束', active: '未完成',
@@ -1262,6 +1281,8 @@
     let roundToken = 0;
     let roundFrame = null;
     let roundTimeout = null;
+    let warmupRemaining = 0;
+    let warmupEndsAt = null;
     let feedbackSpent = 0;
     let feedbackStarted = 0;
     let feedbackLength = 0;
@@ -1478,6 +1499,41 @@
       state.sequence = [note];
       state.position = 0;
       state.finished = false;
+      if (config.mode === 'timed' && currentRound.count === 0) {
+        warmupRemaining = roundRules.warmupMs;
+        startRoundWarmup();
+        return;
+      }
+      showRoundQuestion();
+    }
+    function startRoundWarmup() {
+      const token = resetRoundCallbacks();
+      roundPhase = 'warmup';
+      warmupEndsAt = null;
+      let displayed = Math.ceil(warmupRemaining/1000);
+      setFeedback('ready','♩',roundLabels.warmup(displayed));
+      refreshRoundControls();
+      renderPiano();
+      drawStaff();
+      const tickWarmup = now => {
+        if (token !== roundToken || roundPhase !== 'warmup') return;
+        if (document.hidden) { pauseRound(roundLabels.background); return; }
+        if (warmupEndsAt === null) warmupEndsAt = now+warmupRemaining;
+        const remaining = warmupEndsAt-now;
+        if (remaining <= 0) {
+          showRoundQuestion();
+          return;
+        }
+        const seconds = Math.ceil(remaining/1000);
+        if (seconds !== displayed) {
+          displayed = seconds;
+          setFeedback('ready','♩',roundLabels.warmup(seconds));
+        }
+        roundFrame = requestAnimationFrame(tickWarmup);
+      };
+      roundFrame = requestAnimationFrame(tickWarmup);
+    }
+    function showRoundQuestion() {
       roundPhase = 'presenting';
       setFeedback('ready','♩',roundLabels.preparing);
       refreshRoundControls();
@@ -1578,12 +1634,15 @@
       },Math.max(0,feedbackLength-feedbackSpent));
     }
     function pauseRound(message = roundLabels.paused, pausedAt = performance.now()) {
-      if (!isRoundActive() || !['presenting','answering','feedback'].includes(roundPhase)) return;
+      if (!isRoundActive() || !['warmup','presenting','answering','feedback'].includes(roundPhase)) return;
       const now = Math.min(pausedAt,performance.now());
       if (roundPhase === 'answering') {
         const elapsed = clockElapsed(roundQuestion,now);
         roundQuestion.spentMs = roundQuestion.limitMs === null ? elapsed : Math.min(elapsed,roundQuestion.limitMs-1);
         roundQuestion.startedAt = null;
+      }
+      if (roundPhase === 'warmup' && warmupEndsAt !== null) {
+        warmupRemaining = Math.max(0,Math.min(warmupRemaining,warmupEndsAt-now));
       }
       if (roundPhase === 'feedback') feedbackSpent += Math.max(0,now-feedbackStarted);
       roundPausedFrom = roundPhase;
@@ -1596,6 +1655,11 @@
     function resumeRound() {
       if (!isRoundActive() || roundPhase !== 'paused' || document.hidden) return;
       if (!roundQuestion) { presentRoundQuestion(); return; }
+      if (roundPausedFrom === 'warmup') {
+        if (warmupRemaining > 0) startRoundWarmup();
+        else showRoundQuestion();
+        return;
+      }
       if (roundPausedFrom === 'feedback') {
         roundPhase = 'feedback';
         setFeedback('ready','♩',roundLabels.preparing);
