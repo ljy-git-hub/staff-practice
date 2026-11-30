@@ -326,6 +326,7 @@
     .round-clock progress { accent-color: var(--blue); width: min(78%,260px); height: 8px; }
     .landscape.round-active .staff-meta { display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 20px; }
     .landscape.round-active .round-clock { width: min(45%,300px); padding: 0; }
+    .landscape.read-mode.round-active .staff-meta { padding-bottom: 6px; }
     #roundTime { min-width: 4.5em; font-variant-numeric: tabular-nums; }
     .round-storage:empty { display: none; }
     .round-covered #staff { visibility: hidden; }
@@ -337,6 +338,10 @@
     .round-mode:not(.round-active) .keyboard-scroll, .round-mode:not(.round-active) .piano-label,
     .round-mode:not(.round-active) .keys, .round-active .piano-label { display: none; }
     .round-active .practice-top > div:first-child { display: none; }
+    body:not(.read-mode) .round-read-only { display: none; }
+    .read-mode .round-answers-only, .read-mode .input-controls, .read-mode #keyboardScroll,
+    .read-mode #solfegeKeys, .read-mode #soundToggle { display: none; }
+    .read-mode.round-active #staff { max-height: 390px; }
     .round-active #feedback { min-height: 35px; }
     .round-active #feedbackText { white-space: normal; }
     .landscape.round-mode:not(.round-active) .practice { height: auto; min-height: 0; display: block; }
@@ -405,7 +410,7 @@
         </div>
         <details id="lessonDetails" class="lesson-details" open><summary>练习方式、曲目与速度</summary>
         <div class="exercise-bar">
-          <label><span data-t="practice"></span><select id="exercise"><option value="random" data-t="random"></option><option value="timed" data-round-text="timed"></option><option value="patterns" data-t="patterns"></option><option value="review" data-round-text="review"></option><option value="songs" data-t="songs"></option></select></label>
+          <label><span data-t="practice"></span><select id="exercise"><option value="random" data-t="random"></option><option value="timed" data-round-text="timed"></option><option value="read" data-round-text="read"></option><option value="patterns" data-t="patterns"></option><option value="review" data-round-text="review"></option><option value="songs" data-t="songs"></option></select></label>
           <div class="song-options hidden" id="songOptions">
             <label><span data-t="song"></span><select id="song"><option value="twinkle" data-t="twinkle"></option><option value="ode" data-t="ode"></option><option value="brother" data-t="brother"></option><option value="birthday" data-t="birthday"></option></select></label>
             <label><span data-t="style"></span><select id="pacing"><option value="learn" data-t="learn"></option><option value="rhythm" data-t="rhythm"></option></select></label>
@@ -422,18 +427,20 @@
         <form class="round-config hidden" id="roundConfig">
           <h2 data-round-text="settings"></h2>
           <div class="round-fields">
-            <label><span data-round-text="deadline"></span><select id="roundLimit"></select></label>
+            <label><span id="roundLimitLabel" data-round-text="deadline"></span><select id="roundLimit"><option id="roundNoLimit" value="none" data-round-text="unlimited"></option></select></label>
             <label id="roundCustomWrap" class="hidden"><span data-round-text="customSeconds"></span><input id="roundCustom" type="number" step="0.001"></label>
-            <label><span data-round-text="questions"></span><input id="roundCount" type="number" min="1" step="1" required></label>
+            <label class="round-read-only"><span data-round-text="readGroupSize"></span><select id="readGroupSize"></select></label>
+            <label class="round-answers-only"><span data-round-text="questions"></span><input id="roundCount" type="number" min="1" step="1" required></label>
             <label><span data-round-text="clef"></span><select id="roundClef"></select></label>
             <label><span data-round-text="range"></span><select id="roundRange"></select></label>
-            <label><span data-round-text="input"></span><select id="roundInput"></select></label>
+            <label class="round-answers-only"><span data-round-text="input"></span><select id="roundInput"></select></label>
           </div>
           <div class="round-checks">
             <label class="check-label"><input id="roundShowClock" type="checkbox"><span data-round-text="showClock"></span></label>
-            <label class="check-label"><input id="roundReveal" type="checkbox"><span data-round-text="showResult"></span></label>
+            <label class="check-label" id="roundPreviewFirstWrap"><input id="roundPreviewFirst" type="checkbox"><span data-round-text="previewFirst"></span></label>
+            <label class="check-label round-answers-only"><input id="roundReveal" type="checkbox"><span data-round-text="showResult"></span></label>
           </div>
-          <details>
+          <details class="round-answers-only">
             <summary data-round-text="advanced"></summary>
             <label class="check-label"><input id="roundAuto" type="checkbox"><span data-round-text="automatic"></span></label>
             <div class="round-fields">
@@ -681,6 +688,10 @@
     }
     function visibleWindow() {
       const width = Math.max(280, $('staffWrap').clientWidth - 20);
+      if (state.exercise === 'read') {
+        const count = state.sequence.length;
+        return {width,capacity:count,start:0,end:count};
+      }
       const capacity = Math.max(3, Math.min(16, Math.floor((width-105)/46)));
       const start = Math.floor(state.position / capacity) * capacity;
       return { width, capacity, start, end:Math.min(state.sequence.length,start+capacity) };
@@ -708,20 +719,24 @@
         return `${lines}<text x="42" y="${clef==='treble' ? bottom+(compact?5:8) : bottom-(compact?5:8)}" font-size="${compact?48:67}" text-anchor="middle" font-family="Times New Roman, serif" fill="var(--note-ink)">${clef==='treble'?'𝄞':'𝄢'}</text>`;
       }).join('');
       const count = end-start;
-      const available = right-left-35;
+      const readGroup = state.exercise === 'read' && count > 1;
+      const inset = readGroup ? 8 : 28;
+      const available = right-left-(readGroup ? 16 : 35);
+      const ledgerHalf = readGroup ? Math.min(15,available/count/2-1) : 15;
       let beat = state.sequence.slice(0,start).reduce((sum,n) => sum+n.beats,0);
       const warmingUp = roundMode && (roundPhase === 'warmup' ||
         (roundPhase === 'paused' && roundPausedFrom === 'warmup'));
-      const visibleNotes = warmingUp ? [] : state.sequence.slice(start,end);
+      const previewFirst = currentRound?.config.previewFirst === true;
+      const visibleNotes = warmingUp && !previewFirst ? [] : state.sequence.slice(start,end);
       const markup = visibleNotes.map((note,offset) => {
         const index = start+offset;
-        const x = left + 28 + (offset+.5)*available/count;
+        const x = left + inset + (offset+.5)*available/count;
         const bottom = bottoms[note.clef], y = bottom-note.step*stepUnit;
         const up = note.step < 4, stemX = x+(up?radius-1:1-radius), stemEnd=y+(up?-stemLength:stemLength);
         const color = note.status==='correct' ? 'var(--correct-ink)' : note.status==='missed' || note.status==='wrong' ? 'var(--wrong-ink)' : 'var(--note-ink)';
         let ledger='';
-        for(let s=-2;s>=note.step;s-=2) ledger+=`<line x1="${x-15}" y1="${bottom-s*stepUnit}" x2="${x+15}" y2="${bottom-s*stepUnit}" class="staff-line"/>`;
-        for(let s=10;s<=note.step;s+=2) ledger+=`<line x1="${x-15}" y1="${bottom-s*stepUnit}" x2="${x+15}" y2="${bottom-s*stepUnit}" class="staff-line"/>`;
+        for(let s=-2;s>=note.step;s-=2) ledger+=`<line x1="${x-ledgerHalf}" y1="${bottom-s*stepUnit}" x2="${x+ledgerHalf}" y2="${bottom-s*stepUnit}" class="staff-line"/>`;
+        for(let s=10;s<=note.step;s+=2) ledger+=`<line x1="${x-ledgerHalf}" y1="${bottom-s*stepUnit}" x2="${x+ledgerHalf}" y2="${bottom-s*stepUnit}" class="staff-line"/>`;
         const active = !inRoundMode() && state.highlight && index===state.position && !state.finished ? `<circle cx="${x}" cy="${y}" r="${compact?14:19}" fill="var(--blue-soft)" stroke="var(--selection)"/>` : '';
         const bar = state.exercise==='songs' && (beat+pickupOffset)%beatsPerBar===0 ? `<line x1="${x-21}" y1="${bottom-4*gap}" x2="${x-21}" y2="${bottom}" class="staff-line"/><text x="${x-16}" y="${bottom-4*gap-12}" class="measure-label">${Math.floor((beat+pickupOffset)/beatsPerBar)+(pickupOffset?0:1)}</text>` : '';
         beat+=note.beats;
@@ -729,7 +744,8 @@
         return `<g data-note-index="${index}">${bar}${active}${ledger}<ellipse cx="${x}" cy="${y}" rx="${radius}" ry="${radius*.66}" transform="rotate(-18 ${x} ${y})" fill="${half?'var(--staff-paper)':color}" stroke="${color}" stroke-width="${half?2.5:1}"/><line x1="${stemX}" y1="${y}" x2="${stemX}" y2="${stemEnd}" stroke="${color}" stroke-width="2"/>${note.beats===.5?`<path d="M ${stemX} ${stemEnd} q 17 ${up?9:-9} 5 ${up?23:-23}" fill="none" stroke="${color}" stroke-width="3"/>`:''}${dot?`<circle cx="${x+16}" cy="${y-3}" r="2.3" fill="${color}"/>`:''}<text x="${x}" y="${bottom+(compact?(dual?31:25):42)}" class="note-duration">${state.exercise==='songs'?note.beats+' 拍':inRoundMode()?'':index+1}</text></g>`;
       }).join('');
       svg.innerHTML = `<style>.staff-line{stroke:var(--staff-line);stroke-width:1.3}.measure-label,.note-duration{fill:var(--muted);font:11px system-ui;text-anchor:middle}</style><rect width="${width}" height="${height}" fill="var(--staff-paper)"/>${staff}${markup}${state.exercise==='songs'?`<text x="65" y="${compact?(dual?20:10):48}" fill="var(--muted)" font-size="12">${beatsPerBar}/4 · C${pickupOffset?' · 弱起':''}</text>`:''}`;
-      $('staffCaption').textContent = inRoundMode() ? clefNames[currentNote().clef] : (state.exercise==='songs'?T[state.song]+' · ':'')+T.caption(clefNames[currentNote().clef],state.position+1,state.sequence.length,Math.floor(start/capacity)+1,Math.ceil(state.sequence.length/capacity));
+      $('staffCaption').textContent = readGroup ? roundLabels.readOrder(count) :
+        inRoundMode() ? clefNames[currentNote().clef] : (state.exercise==='songs'?T[state.song]+' · ':'')+T.caption(clefNames[currentNote().clef],state.position+1,state.sequence.length,Math.floor(start/capacity)+1,Math.ceil(state.sequence.length/capacity));
       $('phraseProgress').textContent = `${state.finished ? state.sequence.length : state.position} / ${state.sequence.length}`;
       $('phraseFill').style.width = `${(state.finished?1:state.position/state.sequence.length)*100}%`;
     }
@@ -871,6 +887,7 @@
       frame=requestAnimationFrame(tick);
     }
     function renderPiano() {
+      if (state.exercise === 'read') return;
       const width=$('keyboardScroll').clientWidth;
       const activeClef=currentNote().clef;
       let first=activeClef==='bass'?2:4, last=first+1;
@@ -919,6 +936,8 @@
     const roundRules = Object.freeze({
       version: 1,
       levels: [3000, 2000, 1500, 1000, 800, 500],
+      readGroupSizes: [1, 2, 3, 4, 5, 6, 7, 8],
+      readLongIntervals: [15000, 12000, 10000, 8000, 6000, 4000],
       limitMs: 2000,
       warmupMs: 2000,
       questions: 50,
@@ -949,11 +968,17 @@
     const roundStatuses = ['active', 'completed', 'ended'];
     const outcomes = ['correct', 'wrong', 'timeout'];
     const roundLabels = {
-      timed: '限时识别', review: '薄弱音强化', past: '训练记录', back: '返回练习',
+      timed: '限时识别', review: '薄弱音强化', read: '只读模式', past: '训练记录', back: '返回练习',
+      questionClock: '单音剩余时间', readInterval: '每组时长', readGroupSize: '每组音符数', readMixed: '高低音随机',
+      readHelp: '从左到右读谱，到点自动换一组。比如选 4 个音、8 秒，整组共用 8 秒。',
+      reading: '到点自动换下一组。', readFinished: '只读练习已结束', readClock: '本组剩余时间',
+      readProgress: count => `已看完 ${count} 个音`, readOrder: count => `${count} 个音 · 从左到右读`,
+      readSummary: (count, interval, size) => `已看完 ${count} 个音 · 每组 ${size} 个音 · 每组 ${interval}`,
       start: '开始本轮', resume: '继续', pause: '暂停', end: '结束本轮', retry: '按原设置再练',
       nextRound: '开始下一轮', apply: '接受难度建议', settings: '本轮设置', returnToRound: '返回本轮',
       deadline: '单音时限', unlimited: '不限时', custom: '自定义', customSeconds: '自定义秒数',
-      showClock: '显示倒计时', showResult: '答错或超时后短暂显示答案', advanced: '难度推荐设置',
+      showClock: '显示倒计时', previewFirst: '预备时显示首音', previewOn: '首音预览', previewOff: '首音不预览',
+      showResult: '答错或超时后短暂显示答案', advanced: '难度推荐设置',
       automatic: '自动应用到下一轮', goal: '升级正确率（%）', windows: '连续达标轮数',
       decline: '降级阈值（%）', declineRounds: '连续低于降级阈值的轮数',
       questions: '每轮题数', input: '输入方式', piano: '钢琴键', solfege: '唱名 / 数字键',
@@ -991,7 +1016,8 @@
       return window.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
     }
     function roundProfile(config) {
-      return [config.mode, config.limitMs, config.clef, config.range, config.input, config.questions].join('|');
+      const preview = config.mode === 'timed' && config.previewFirst === true;
+      return [config.mode, config.limitMs, config.clef, config.range, config.input, config.questions, preview].join('|');
     }
     function percentile(sorted, p) {
       return sorted.length ? sorted[Math.max(0, Math.ceil(sorted.length * p) - 1)] : null;
@@ -1055,7 +1081,8 @@
     }
     function selectRoundNote(pool, previous, mode, weight, rng = Math.random) {
       const filtered = pool.filter(note => masteryKey(note) !== previous);
-      const candidates = mode === 'review' && filtered.length ? filtered : pool;
+      const avoidRepeat = mode === 'review' || mode === 'read';
+      const candidates = avoidRepeat && filtered.length ? filtered : pool;
       if (mode !== 'review' || rng() < roundRules.randomShare) return candidates[Math.floor(rng()*candidates.length)];
       const weights = candidates.map(weight);
       let target = rng() * weights.reduce((total,value) => total+value,0);
@@ -1099,6 +1126,7 @@
 
     const roundDbName = 'staff-practice-history';
     const roundSettingsKey = 'staff-round-settings-v1';
+    const readSettingsKey = 'staff-read-settings-v1';
     let databasePromise;
     let storageQueue = Promise.resolve();
     let historyReady = false;
@@ -1189,27 +1217,34 @@
     function defaultRoundConfig() {
       return {
         mode:'timed', clef:'treble', range:'basic', input:'piano', limitMs:roundRules.limitMs, custom:false,
-        questions:roundRules.questions, showClock:true, reveal:true, auto:false,
+        questions:roundRules.questions, showClock:true, previewFirst:true, reveal:true, auto:false,
         target:roundRules.target, targetRounds:roundRules.targetRounds,
         decline:roundRules.decline, declineRounds:roundRules.declineRounds
       };
     }
     const validInteger = (value, min, max) => Number.isInteger(value) && value >= min && value <= max;
     const validMeasure = value => Number.isFinite(value) && value >= 0;
-    function validRoundConfig(config) {
-      return config && roundModes.includes(config.mode) &&
+    function validRoundConfig(config, allowRead = false) {
+      const read = allowRead && config?.mode === 'read';
+      return config && (read || roundModes.includes(config.mode)) &&
         ['treble','bass','mixed'].includes(config.clef) && ['basic','extend','mix'].includes(config.range) &&
         ['piano','solfege'].includes(config.input) &&
-        validInteger(config.questions, config.clef === 'mixed' ? 2 : 1, roundRules.maxQuestions) &&
+        (read ? config.questions === null && roundRules.readGroupSizes.includes(config.readCount) :
+          validInteger(config.questions, config.clef === 'mixed' ? 2 : 1, roundRules.maxQuestions)) &&
         (config.custom ? validInteger(config.limitMs,roundRules.minCustomMs,roundRules.maxCustomMs) :
-          config.limitMs === null || roundRules.levels.includes(config.limitMs)) &&
+          roundRules.levels.includes(config.limitMs) ||
+          (read ? roundRules.readLongIntervals.includes(config.limitMs) : config.limitMs === null)) &&
         ['showClock','reveal','auto','custom'].every(key => typeof config[key] === 'boolean') &&
+        (config.previewFirst === undefined || typeof config.previewFirst === 'boolean') &&
         validInteger(config.target,1,100) && validInteger(config.decline,0,config.target-1) &&
         validInteger(config.targetRounds,1,roundRules.maxComparisonRounds) &&
         validInteger(config.declineRounds,1,roundRules.maxComparisonRounds);
     }
     function normalizeRoundConfig(config) {
-      return Object.fromEntries(Object.keys(defaultRoundConfig()).map(key => [key,config[key]]));
+      const normalized = Object.fromEntries(Object.keys(defaultRoundConfig()).map(key => [key,config[key]]));
+      // 旧轮次与旧备份原本使用空谱预备，按未预览比较。
+      normalized.previewFirst = config.previewFirst === true;
+      return normalized;
     }
     function validateRoundBackup(data) {
       if (data?.kind !== roundDbName || data.version !== roundRules.version ||
@@ -1262,15 +1297,26 @@
         validInteger(item.seen,1,Number.MAX_SAFE_INTEGER) && validInteger(item.correct,0,item.seen) &&
         validMeasure(item.totalMs);
     }
-    function readSavedRoundConfig() {
+    function readSavedRoundConfig(read = false) {
       try {
-        const saved = JSON.parse(localStorage.getItem(roundSettingsKey) || 'null');
-        if (validRoundConfig(saved)) return normalizeRoundConfig(saved);
+        const saved = JSON.parse(localStorage.getItem(read ? readSettingsKey : roundSettingsKey) || 'null');
+        if (read && saved?.mode === 'read' && saved.readCount === undefined) saved.readCount = 1;
+        if (validRoundConfig(saved,read) && (!read || saved.mode === 'read')) {
+          const config = normalizeRoundConfig(saved);
+          if (saved.previewFirst === undefined) config.previewFirst = true;
+          if (read) config.readCount = saved.readCount;
+          return config;
+        }
       } catch (_) {}
-      return defaultRoundConfig();
+      const defaults = defaultRoundConfig();
+      return read ? {...defaults,mode:'read',questions:null,readCount:1} : defaults;
     }
-    function saveRoundConfig(config) {
-      try { localStorage.setItem(roundSettingsKey, JSON.stringify(config)); }
+    function rememberRoundConfig(config) {
+      configDraft = {...config};
+      const read = config.mode === 'read';
+      if (read) readDraft = configDraft;
+      else scoredDraft = configDraft;
+      try { localStorage.setItem(read ? readSettingsKey : roundSettingsKey, JSON.stringify(configDraft)); }
       catch (_) { markStorageFailure(); }
     }
 
@@ -1288,13 +1334,16 @@
     let feedbackLength = 0;
     let roundAdvice = null;
     let roundConflict = false;
-    let configDraft = readSavedRoundConfig();
+    let scoredDraft = readSavedRoundConfig();
+    let readDraft = readSavedRoundConfig(true);
+    let configDraft = scoredDraft;
     let legacyLayout = null;
     let broadByNote = new Map();
     let comparableByNote = new Map();
     let broadSummaries = new Map();
     let comparableSummaries = new Map();
-    const inRoundMode = () => roundModes.includes(state.exercise);
+    const isPracticeRoundMode = mode => mode === 'read' || roundModes.includes(mode);
+    const inRoundMode = () => isPracticeRoundMode(state.exercise);
     const isRoundActive = () => currentRound?.status === 'active' && !roundConflict;
     const limitText = ms => ms === null ? roundLabels.unlimited : `${ms/1000} 秒`;
     const percent = (n,d) => d ? `${(100*n/d).toFixed(1).replace(/\.0$/,'')}%` : '—';
@@ -1308,6 +1357,20 @@
       $('solfegeKeys').classList.toggle('hidden',input!=='solfege');
     }
     function writeRoundForm(config) {
+      const read = config.mode === 'read';
+      $('roundLimitLabel').textContent = read ? roundLabels.readInterval : roundLabels.deadline;
+      $('roundMixedClef').textContent = read ? roundLabels.readMixed : roundLabels.mixed;
+      $('roundNoLimit').disabled = read;
+      $('roundNoLimit').hidden = read;
+      $('roundCount').disabled = read;
+      $('roundPreviewFirstWrap').classList.toggle('hidden',config.mode !== 'timed');
+      $('readGroupSize').value = String(read ? config.readCount : 1);
+      $('roundBar').setAttribute('aria-label',read ? roundLabels.readClock : roundLabels.questionClock);
+      for (const ms of roundRules.readLongIntervals) {
+        const option = $(`readInterval-${ms}`);
+        option.disabled = !read;
+        option.hidden = !read;
+      }
       $('roundLimit').value = config.custom ? 'custom' : config.limitMs === null ? 'none' : String(config.limitMs);
       $('roundCustom').value = String((config.limitMs ?? roundRules.limitMs)/1000);
       $('roundCustom').disabled = !config.custom;
@@ -1320,6 +1383,7 @@
     }
     const roundFieldIds = {
       clef:'roundClef', range:'roundRange', input:'roundInput', questions:'roundCount', showClock:'roundShowClock',
+      previewFirst:'roundPreviewFirst',
       reveal:'roundReveal', auto:'roundAuto', target:'roundTarget', targetRounds:'roundTargetRounds',
       decline:'roundDecline', declineRounds:'roundDeclineRounds'
     };
@@ -1333,21 +1397,24 @@
         const el = $(id);
         config[key] = el.type === 'checkbox' ? el.checked : el.type === 'number' ? el.valueAsNumber : el.value;
       }
+      if (config.mode === 'read') {
+        config.questions = null;
+        config.readCount = Number($('readGroupSize').value);
+      }
       return config;
     }
     function roundConfigChanged() {
       const config = readRoundForm();
       $('roundCustom').disabled = !config.custom;
       $('roundCustomWrap').classList.toggle('hidden',!config.custom);
-      if (!validRoundConfig(config)) return;
-      configDraft = config;
-      saveRoundConfig(config);
+      if (validRoundConfig(config,true)) rememberRoundConfig(config);
     }
     function refreshRoundControls() {
       const enabled = inRoundMode();
       const active = isRoundActive() || (!roundConflict && roundPhase === 'feedback');
       const result = enabled && roundPhase === 'result';
       document.body.classList.toggle('round-mode',enabled);
+      document.body.classList.toggle('read-mode',state.exercise==='read');
       document.body.classList.toggle('round-active',enabled && active);
       document.body.classList.toggle('round-busy',enabled && (active || result));
       $('exercise').disabled = enabled && active;
@@ -1356,11 +1423,12 @@
       $('roundReturn').classList.toggle('hidden',!enabled || !roundConflict);
       $('roundActions').classList.toggle('hidden',!enabled || !active);
       $('roundResult').classList.toggle('hidden',!result);
-      $('roundPosition').textContent = currentRound ? `${currentRound.count} / ${currentRound.config.questions}` : '';
+      $('roundPosition').textContent = !currentRound ? '' : currentRound.config.mode === 'read' ?
+        roundLabels.readProgress(currentRound.count) : `${currentRound.count} / ${currentRound.config.questions}`;
       $('roundPause').disabled = currentRound?.status === 'completed';
       $('roundEnd').disabled = currentRound?.status === 'completed';
       $('roundPause').textContent = roundPhase === 'paused' ? roundLabels.resume : roundLabels.pause;
-      $('roundStart').disabled = !historyReady;
+      $('roundStart').disabled = !historyReady && state.exercise !== 'read';
       $('roundClock').classList.toggle('hidden',!(enabled && active && roundQuestion && roundQuestion.limitMs !== null &&
         currentRound.config.showClock && (roundPhase === 'answering' ||
           (roundPhase === 'paused' && roundPausedFrom === 'answering'))));
@@ -1370,7 +1438,7 @@
     function chooseMode(mode) {
       if (isRoundActive() || roundPhase === 'feedback') return;
       const wasRound = inRoundMode();
-      if (!wasRound && roundModes.includes(mode)) legacyLayout = {clef:state.clef,range:state.range,input:state.mode};
+      if (!wasRound && isPracticeRoundMode(mode)) legacyLayout = {clef:state.clef,range:state.range,input:state.mode};
       state.exercise = mode;
       if (inRoundMode()) {
         stopTransport();
@@ -1378,11 +1446,11 @@
         roundPhase = 'idle';
         currentRound = null;
         roundQuestion = null;
-        configDraft = {...configDraft,mode};
+        configDraft = {...(mode==='read' ? readDraft : scoredDraft),mode};
         writeRoundForm(configDraft);
         $('songOptions').classList.add('hidden');
         $('rhythmControls').classList.add('hidden');
-        setFeedback('ready','✦',roundLabels.startHelp);
+        setFeedback('ready','✦',mode==='read' ? roundLabels.readHelp : roundLabels.startHelp);
         $('lessonDetails').open = true;
       } else {
         if (wasRound && legacyLayout) {
@@ -1466,7 +1534,9 @@
       refreshRoundControls();
     }
     function startRound(config) {
-      if (!historyReady || historyMutation || isRoundActive() || document.hidden || !validRoundConfig(config)) return;
+      const read = config.mode === 'read';
+      if ((!historyReady && !read) || historyMutation || isRoundActive() || document.hidden || !validRoundConfig(config,true)) return;
+      config = {...config,previewFirst:config.previewFirst === true};
       resetRoundCallbacks();
       stopTransport();
       roundConflict = false;
@@ -1474,11 +1544,13 @@
       $('exercise').value = config.mode;
       state.finished = false;
       setRoundLayout(config);
-      configDraft = {...config};
-      saveRoundConfig(configDraft);
+      rememberRoundConfig(config);
       writeRoundForm(configDraft);
       $('lessonDetails').open = false;
-      updateRoundRecord({id:newId(),config:{...config},status:'active',count:0,activeMs:0,startedAt:Date.now(),endedAt:null});
+      const record = {id:newId(),config:{...config},status:'active',count:0,activeMs:0,startedAt:Date.now(),endedAt:null};
+      // 只读用于自行练习，不写入正确率或超时统计。
+      if (read) currentRound = record;
+      else updateRoundRecord(record);
       if (config.mode === 'review') indexAdaptiveHistory();
       presentRoundQuestion();
       $('roundActions').scrollIntoView?.({block:'nearest'});
@@ -1486,17 +1558,29 @@
     function presentRoundQuestion() {
       if (!isRoundActive()) return;
       const config = currentRound.config;
-      const clef = config.clef === 'mixed' ?
-        (currentRound.count < Math.ceil(config.questions/2) ? 'bass' : 'treble') : config.clef;
-      const pool = getPool(clef,config.range).map(row => makeNote(row[0]+row[1],clef));
-      const last = currentRound.count ? roundAttempts.find(row =>
-        row.roundId===currentRound.id && row.number===currentRound.count) : null;
-      const note = selectRoundNote(pool,last && masteryKey(last),config.mode,candidate => {
-        const key = masteryKey(candidate);
-        return adaptiveWeight(broadSummaries.get(key),comparableSummaries.get(key),mastery[key],Date.now());
+      const read = config.mode === 'read';
+      let clefsForQuestion = [config.clef];
+      if (config.clef === 'mixed') {
+        clefsForQuestion = read ? ['bass','treble'] :
+          [currentRound.count < Math.ceil(config.questions/2) ? 'bass' : 'treble'];
+      }
+      const pool = clefsForQuestion.flatMap(clef => getPool(clef,config.range).map(row => makeNote(row[0]+row[1],clef)));
+      let last = null;
+      if (currentRound.count) {
+        last = read ? state.sequence[state.sequence.length-1] : roundAttempts.find(row =>
+          row.roundId===currentRound.id && row.number===currentRound.count);
+      }
+      const groupSize = read ? config.readCount : 1;
+      state.sequence = Array.from({length:groupSize}, () => {
+        const note = selectRoundNote(pool,last && masteryKey(last),config.mode,candidate => {
+          const key = masteryKey(candidate);
+          return adaptiveWeight(broadSummaries.get(key),comparableSummaries.get(key),mastery[key],Date.now());
+        });
+        last = note;
+        return note;
       });
-      roundQuestion = {note, number:currentRound.count+1, limitMs:config.limitMs, settled:false, spentMs:0, startedAt:null};
-      state.sequence = [note];
+      roundQuestion = {note:state.sequence[0], number:currentRound.count+1, limitMs:config.limitMs,
+        settled:false, spentMs:0, startedAt:null};
       state.position = 0;
       state.finished = false;
       if (config.mode === 'timed' && currentRound.count === 0) {
@@ -1554,7 +1638,7 @@
           if (document.hidden) { pauseRound(roundLabels.background); return; }
           roundPhase = 'answering';
           roundQuestion.startedAt = performance.now();
-          setFeedback('ready','♩',roundLabels.answering);
+          setFeedback('ready','♩',currentRound.config.mode==='read' ? roundLabels.reading : roundLabels.answering);
           refreshRoundControls();
           scheduleRoundDeadline(token);
         });
@@ -1572,7 +1656,15 @@
       roundTimeout = setTimeout(() => {
         if (token !== roundToken || roundPhase !== 'answering') return;
         if (document.hidden) { pauseRound(roundLabels.background); return; }
-        if (!settleRound(false,true)) scheduleRoundDeadline(token);
+        if (currentRound.config.mode === 'read') {
+          if (clockElapsed(roundQuestion,performance.now()) < roundQuestion.limitMs) {
+            scheduleRoundDeadline(token);
+            return;
+          }
+          currentRound.count += state.sequence.length;
+          currentRound.activeMs += roundQuestion.limitMs;
+          presentRoundQuestion();
+        } else if (!settleRound(false,true)) scheduleRoundDeadline(token);
       },Math.max(0,Math.ceil(remaining)));
       if (currentRound.config.showClock) {
         cancelAnimationFrame(roundFrame);
@@ -1585,7 +1677,7 @@
       }
     }
     function roundAnswer(value,isPiano) {
-      if (!isRoundActive() || roundPhase !== 'answering') return;
+      if (!isRoundActive() || roundPhase !== 'answering' || currentRound.config.mode==='read') return;
       if (document.hidden) { pauseRound(roundLabels.background); return; }
       const note = roundQuestion.note;
       const matched = isPiano ? value===note.pitch : String(value)===note.answer;
@@ -1674,6 +1766,11 @@
     }
     function endRound() {
       if (!isRoundActive()) return;
+      if (currentRound.config.mode === 'read') {
+        currentRound.status = 'ended';
+        showRoundResult();
+        return;
+      }
       const working = roundQuestion && !roundQuestion.settled &&
         (roundPhase === 'answering' || roundPhase === 'paused' || roundPhase === 'presenting');
       const elapsed = working ? clockElapsed(roundQuestion,performance.now()) : 0;
@@ -1684,8 +1781,7 @@
     }
     function applyRoundAdvice() {
       if (!roundAdvice?.limitMs) return;
-      configDraft = {...currentRound.config,limitMs:roundAdvice.limitMs,custom:false};
-      saveRoundConfig(configDraft);
+      rememberRoundConfig({...currentRound.config,limitMs:roundAdvice.limitMs,custom:false});
       writeRoundForm(configDraft);
       $('roundRecommendation').textContent = `${roundLabels.autoApplied} ${limitText(roundAdvice.limitMs)}`;
       $('roundApply').classList.add('hidden');
@@ -1693,6 +1789,21 @@
     function showRoundResult() {
       resetRoundCallbacks();
       roundPhase = 'result';
+      if (currentRound.config.mode === 'read') {
+        roundAdvice = null;
+        $('roundResultTitle').textContent = roundLabels.readFinished;
+        const {limitMs,readCount} = currentRound.config;
+        $('roundResultMetrics').textContent = roundLabels.readSummary(currentRound.count,limitText(limitMs),readCount);
+        $('roundResultStats').textContent = '';
+        $('roundRecommendation').textContent = '';
+        $('roundApply').classList.add('hidden');
+        $('roundAgain').classList.add('hidden');
+        setFeedback('ready','♩',roundLabels.readHelp);
+        refreshRoundControls();
+        $('roundResult').scrollIntoView?.({block:'nearest'});
+        return;
+      }
+      $('roundAgain').classList.remove('hidden');
       roundAdvice = difficultyAdvice(currentRound,rounds,roundAttempts);
       const rows = roundAttempts.filter(row => row.roundId === currentRound.id);
       $('roundResultTitle').textContent = roundLabels[currentRound.status];
@@ -1746,8 +1857,10 @@
       }
     }
     function roundDescription(config) {
-      return [roundLabels[config.mode],limitText(config.limitMs),roundLabels[config.clef],
-        roundLabels[config.range],roundLabels[config.input],`${config.questions} 题`].join(' · ');
+      const parts = [roundLabels[config.mode],limitText(config.limitMs),roundLabels[config.clef],
+        roundLabels[config.range],roundLabels[config.input],`${config.questions} 题`];
+      if (config.mode === 'timed') parts.push(config.previewFirst ? roundLabels.previewOn : roundLabels.previewOff);
+      return parts.join(' · ');
     }
     function updateHistoryLimits() {
       const choices = new Set([...roundRules.levels.map(String),'none']);
@@ -1940,8 +2053,10 @@
       setTimeout(()=>URL.revokeObjectURL(url),1000);
     }
     function sameSavedRound(a,b) {
-      return ['id','count','status','startedAt','endedAt','activeMs'].every(key=>a[key]===b[key]) &&
-        Object.keys(defaultRoundConfig()).every(key=>a.config[key]===b.config[key]);
+      if (!['id','count','status','startedAt','endedAt','activeMs'].every(key=>a[key]===b[key])) return false;
+      const left = normalizeRoundConfig(a.config);
+      const right = normalizeRoundConfig(b.config);
+      return Object.keys(left).every(key=>left[key]===right[key]);
     }
     let historyMutation = false;
     async function importRoundHistory(file) {
@@ -2023,10 +2138,19 @@
       const clefOptions = options(['treble','bass','mixed']);
       const rangeOptions = options(['basic','extend','mix']);
       const inputOptions = options(['piano','solfege']);
-      addOptions('roundClef',clefOptions);
+      addOptions('roundClef',clefOptions.slice(0,2));
+      const mixed = appendText($('roundClef'),'option',roundLabels.mixed);
+      mixed.value = 'mixed';
+      mixed.id = 'roundMixedClef';
       addOptions('roundRange',rangeOptions);
       addOptions('roundInput',inputOptions);
-      addOptions('roundLimit',[['none',roundLabels.unlimited],...roundRules.levels.map(ms=>[String(ms),limitText(ms)]),['custom',roundLabels.custom]]);
+      addOptions('readGroupSize',roundRules.readGroupSizes.map(size=>[String(size),String(size)]));
+      for (const ms of roundRules.readLongIntervals) {
+        const option = appendText($('roundLimit'),'option',limitText(ms));
+        option.id = `readInterval-${ms}`;
+        option.value = String(ms);
+      }
+      addOptions('roundLimit',[...roundRules.levels.map(ms=>[String(ms),limitText(ms)]),['custom',roundLabels.custom]]);
       for (const [id,choices] of Object.entries({
         historyMode:options(roundModes), historyClef:clefOptions, historyRange:rangeOptions,
         historyInput:inputOptions, historyNoteClef:clefOptions.slice(0,2)
@@ -2041,7 +2165,7 @@
       $('roundConfig').addEventListener('submit',event=>{
         event.preventDefault();
         const config = readRoundForm();
-        if (!validRoundConfig(config)) {
+        if (!validRoundConfig(config,true)) {
           $('roundFormMessage').textContent = roundLabels.badInput;
           return;
         }
