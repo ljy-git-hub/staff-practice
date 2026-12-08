@@ -373,6 +373,41 @@
     .trend-chart { height: 62px; display: grid; grid-auto-columns: minmax(2px,1fr); grid-auto-flow: column; align-items: end; gap: 3px; padding: 0 4px; border-bottom: 1px solid var(--line); }
     .trend-chart span { background: var(--blue); width: min(100%,22px); justify-self: center; border-radius: 3px 3px 0 0; }
     .trend-chart span[data-missing="true"] { visibility: hidden; }
+    .rhythm-open .app > :not(#rhythmPage) { display: none; }
+    .rhythm-page { padding: clamp(12px,3vw,24px); max-width: 1000px; margin: 0 auto; }
+    .rhythm-head, .rhythm-buttons, .rhythm-status { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .rhythm-head, .rhythm-status { justify-content: space-between; }
+    .rhythm-head h2 { margin: 4px 0 10px; font-size: 20px; }
+    .rhythm-pool { margin: 12px 0 0; border: 1px solid var(--line); border-radius: 12px; padding: 6px 10px; }
+    .rhythm-pool-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(142px,1fr)); gap: 0 10px; }
+    .rhythm-advanced { margin: 4px 0 8px; }
+    .rhythm-advanced .round-fields { max-width: 230px; margin-top: 8px; }
+    .rhythm-score { background: var(--staff-paper); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; margin: 8px 0; }
+    .rhythm-score:empty { display: none; }
+    .rhythm-score svg, .rhythm-detail svg { display: block; width: 100%; max-height: 144px; }
+    .rhythm-score svg + svg { border-top: 1px solid var(--line); }
+    .rhythm-status { font-size: 13px; color: var(--muted); min-height: 25px; }
+    .rhythm-tap { margin-top: 9px; min-height: 62px; width: 100%; border: 1px solid var(--selection); border-radius: 12px; background: var(--blue-soft); color: var(--ready-ink); font-weight: 700; user-select: none; touch-action: manipulation; }
+    .rhythm-tap:active { background: var(--selection); }
+    .rhythm-result .report-metrics { margin: 12px 0; }
+    .rhythm-chart { display: grid; grid-template-columns: repeat(auto-fit,minmax(134px,1fr)); gap: 7px; margin: 8px 0; }
+    .rhythm-beat { color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 8px; text-align: left; font-size: 12px; }
+    .rhythm-beat[aria-pressed="true"] { border-color: var(--blue); background: var(--blue-soft); }
+    .rhythm-row { display: block; position: relative; min-height: 17px; margin: 4px 3px; border-bottom: 1px solid var(--line); }
+    .rhythm-dot { position: absolute; bottom: -4px; width: 7px; height: 7px; border-radius: 50%; background: var(--blue); transform: translateX(-50%); }
+    .rhythm-dot.actual { background: var(--mint); }
+    .rhythm-dot.off-beat { background: var(--coral); }
+    .rhythm-detail { border: 1px solid var(--line); border-radius: 12px; padding: 10px; margin: 8px 0; }
+    .rhythm-detail svg { max-width: 350px; }
+    .rhythm-detail ul { margin: 4px 0; padding-left: 22px; font-size: 13px; }
+    .rhythm-shown .rhythm-head { margin-bottom: 4px; }
+    .landscape .rhythm-shown .rhythm-score svg { max-height: 83px; }
+    .landscape .rhythm-shown .rhythm-tap { min-height: 52px; }
+    @media(max-width:500px) {
+      .rhythm-page .round-fields { grid-template-columns: repeat(2,minmax(0,1fr)); }
+      .rhythm-head .ghost-btn, .rhythm-controls .ghost-btn { font-size: 12px; }
+    }
+    .round-active #rhythmOpen { display: none; }
   </style>
 </head>
 <body>
@@ -399,6 +434,7 @@
             <button class="ghost-btn" id="landscapeToggle" type="button" aria-pressed="false" data-t="landscape"></button>
             <button class="ghost-btn" id="focusToggle" type="button" data-t="focus"></button>
             <button class="ghost-btn sound-toggle" id="soundToggle" type="button" aria-pressed="true" data-t="soundOn"></button>
+            <button class="ghost-btn" id="rhythmOpen" type="button" data-rhythm="title"></button>
             <button class="ghost-btn" id="historyOpen" type="button" data-round-text="past"></button>
             <div id="roundActions" class="round-actions hidden">
               <strong id="roundPosition"></strong>
@@ -547,6 +583,85 @@
         <button class="ghost-btn" type="button" id="historyClear" data-round-text="clear"></button>
       </div>
       <p class="field-help" role="status" id="historyMessage"></p>
+    </section>
+    <section class="card rhythm-page hidden" id="rhythmPage" aria-labelledby="rhythmTitle">
+      <div class="rhythm-head">
+        <h2 id="rhythmTitle" tabindex="-1" data-rhythm="title"></h2>
+        <div class="rhythm-buttons">
+          <button class="ghost-btn" id="rhythmRotate" type="button" data-t="landscape"></button>
+          <button class="ghost-btn" id="rhythmBack" type="button" data-rhythm="back"></button>
+        </div>
+      </div>
+      <form id="rhythmForm">
+        <div class="round-fields">
+          <label><span data-rhythm="mode"></span><select id="rhythmMode"></select></label>
+          <label><span data-rhythm="bpm"></span><input id="rhythmBpm" type="number" min="40" max="160" step="1" required></label>
+          <label id="rhythmPatternWrap" class="hidden"><span data-rhythm="pattern"></span><select id="rhythmPattern"></select></label>
+          <label class="rhythm-continuous"><span data-rhythm="combination"></span><select id="rhythmCombination"></select></label>
+          <label class="rhythm-continuous"><span data-rhythm="length"></span><select id="rhythmLength"></select></label>
+          <label><span data-rhythm="preview"></span><input id="rhythmPreview" type="number" min="0" max="10" step=".5" required></label>
+          <label><span data-rhythm="tolerance"></span><select id="rhythmTolerance"></select></label>
+        </div>
+        <fieldset id="rhythmPoolWrap" class="rhythm-pool">
+          <legend data-rhythm="pool"></legend>
+          <div id="rhythmPool" class="rhythm-pool-grid"></div>
+        </fieldset>
+        <div class="rhythm-buttons rhythm-checks">
+          <label class="check-label"><input id="rhythmMetronome" type="checkbox"><span data-rhythm="beat"></span></label>
+          <label class="check-label"><input id="rhythmShowBeat" type="checkbox"><span data-rhythm="showBeat"></span></label>
+          <label class="check-label hidden" id="rhythmSubdivisionWrap"><input id="rhythmSubdivisions" type="checkbox"><span data-rhythm="subdivisions"></span></label>
+        </div>
+        <details class="rhythm-advanced">
+          <summary>MIDI / <span data-rhythm="offset"></span></summary>
+          <div class="rhythm-buttons">
+            <button class="ghost-btn" id="rhythmConnect" type="button" data-rhythm="connect"></button>
+            <select class="hidden" id="rhythmMidiPort" aria-label="MIDI"></select>
+            <span id="rhythmMidiStatus" class="field-help" role="status"></span>
+          </div>
+          <div class="round-fields">
+            <label><span data-rhythm="offset"></span><input id="rhythmOffset" type="number" min="-250" max="250" step="1" required></label>
+          </div>
+          <p class="field-help" data-rhythm="offsetHelp"></p>
+        </details>
+        <p class="field-help" data-rhythm="inputHelp"></p>
+        <div class="rhythm-buttons">
+          <button class="ghost-btn round-primary" type="submit" data-rhythm="start"></button>
+          <button class="ghost-btn hidden" type="button" id="rhythmDemo" data-rhythm="demo"></button>
+        </div>
+      </form>
+      <div class="rhythm-stage" id="rhythmStage">
+        <div id="rhythmScore" class="rhythm-score"></div>
+        <div class="rhythm-status">
+          <span id="rhythmStatus" role="status"></span>
+          <span id="rhythmProgress"></span>
+        </div>
+        <div class="rhythm-buttons hidden" id="rhythmSessionControls">
+          <button class="ghost-btn" id="rhythmPause" type="button" data-rhythm="pause"></button>
+          <button class="ghost-btn" id="rhythmRestart" type="button" data-rhythm="restart"></button>
+          <button class="ghost-btn" id="rhythmStop" type="button" data-rhythm="stop"></button>
+        </div>
+        <button class="rhythm-tap hidden" id="rhythmTap" type="button" data-rhythm="tap"></button>
+      </div>
+      <section class="hidden rhythm-result" id="rhythmResult" aria-labelledby="rhythmResultTitle">
+        <h3 id="rhythmResultTitle" data-rhythm="done"></h3>
+        <div class="rhythm-buttons">
+          <button class="ghost-btn round-primary" id="rhythmNext" data-rhythm="next" type="button"></button>
+          <button class="ghost-btn" id="rhythmSetup" data-rhythm="setup" type="button"></button>
+        </div>
+        <div id="rhythmMetrics" class="report-metrics"></div>
+        <h3 data-rhythm="compare"></h3>
+        <p class="field-help" data-rhythm="pickBeat"></p>
+        <div class="rhythm-buttons" id="rhythmChartNav">
+          <button class="ghost-btn" type="button" id="rhythmChartPrevious" aria-label="上一页">←</button>
+          <span id="rhythmChartPage"></span>
+          <button class="ghost-btn" type="button" id="rhythmChartNext" aria-label="下一页">→</button>
+        </div>
+        <div id="rhythmChart" class="rhythm-chart"></div>
+        <div id="rhythmDetail" class="rhythm-detail"></div>
+        <button class="ghost-btn" id="rhythmDrill" data-rhythm="drill" type="button"></button>
+        <h3 data-rhythm="patternStats"></h3>
+        <div id="rhythmPatternStats"></div>
+      </section>
     </section>
   </main>
 
@@ -833,6 +948,7 @@
       voice.connect(gain);gain.connect(audioContext.destination);voice.start(when);voice.stop(when+duration+.03);
       if(tracked)scheduledVoices.push(voice);
       voice.onended=()=>{voice.disconnect();gain.disconnect();const i=scheduledVoices.indexOf(voice);if(i>=0)scheduledVoices.splice(i,1);};
+      return voice;
     }
     async function playTone(pitch) {
       if(!state.soundEnabled)return;
@@ -930,6 +1046,7 @@
       $('landscapeToggle').textContent=state.manualLandscape?T.exitLandscape:landscape.matches?T.landscapeOn:T.landscape;
       $('landscapeToggle').disabled=landscape.matches;
       $('landscapeToggle').setAttribute('aria-pressed',String(state.manualLandscape||landscape.matches));
+      updateRhythmRotate();
       if(state.sequence.length){drawStaff();renderPiano();}
     }
     // 新轮次共用的参数。旧版开练即用的模式继续走原有出题与计分。
@@ -2226,7 +2343,8 @@
     landscape.addEventListener('change',applyLayout);
     document.addEventListener('visibilitychange',event=>{
       if (!document.hidden) return;
-      if (isRoundActive()) pauseRound(roundLabels.background, event.timeStamp || performance.now());
+      if (rhythmIsOpen()) pauseRhythm(RHYTHM_LABELS.hidden);
+      else if (isRoundActive()) pauseRound(roundLabels.background, event.timeStamp || performance.now());
       else if (state.running) chooseQuestion();
     });
     try { mastery = loadLegacy(localStorage.getItem(legacyKey)); } catch (_) {}
@@ -2238,7 +2356,743 @@
         if (document.body.classList.contains('history-open')) renderHistory();
       } catch (_) {}
     });
+    // 节奏专项：四个整数单位为一拍。谱面、声音和判定均使用这份数据。
+    const RHYTHM_PATTERNS = Object.freeze({
+      quarter: {units:[4], label:'一个四分音符'},
+      eighths: {units:[2,2], label:'两个八分音符'},
+      sixteenths: {units:[1,1,1,1], label:'四个十六分音符'},
+      eighthFirst: {units:[2,1,1], label:'八分 + 两个十六分'},
+      eighthLast: {units:[1,1,2], label:'两个十六分 + 八分'},
+      eighthMiddle: {units:[1,2,1], label:'十六分 + 八分 + 十六分'},
+      dottedFirst: {units:[3,1], label:'附点八分 + 十六分'},
+      dottedLast: {units:[1,3], label:'十六分 + 附点八分'}
+    });
+    const RHYTHM_CFG = Object.freeze({
+      ticksPerBeat:4, countIn:4, resumeCountIn:2, leadSeconds:.12, lookahead:.16, pollMs:25,
+      lateScheduleSeconds:.012, matchingFraction:.45,
+      tolerances:{relaxed:[.34,130], standard:[.26,100], strict:[.17,75]}
+    });
+    const RHYTHM_LABELS = {
+      title:'节奏专项', back:'返回识音', mode:'训练方式', continuous:'连续混合', single:'单拍识别', learn:'学习与模仿',
+      bpm:'速度（BPM）', pattern:'节奏型', combination:'节奏组合', repeat:'重复一种', alternate:'两种交替',
+      mixed:'随机混合', length:'练习长度', endless:'持续训练', preview:'预读（秒）', tolerance:'评价精度',
+      relaxed:'宽松', standard:'标准', strict:'严格', beat:'进行中的节拍声', showBeat:'显示当前拍',
+      subdivisions:'示范时显示拍内细分', offset:'延迟补偿（毫秒）', offsetHelp:'测得按键普遍晚 30 毫秒时可填 30。默认 0。',
+      inputHelp:'用空格、触控区或已连接的 MIDI 琴键打节奏。每次按下算一个起音。',
+      onePattern:'单拍题目从勾选的节奏型中随机抽取。', pool:'练习的节奏型',
+      stop:'结束', start:'开始训练', pause:'暂停', resume:'继续', restart:'重新开始',
+      demo:'听示范', tap:'打拍子 · 空格', setup:'调整设置', next:'换一轮', retry:'复练这段',
+      checking:'准备音频…', previewing:'先看谱', playing:'保持基本拍', demoing:'正在示范', done:'节奏练习结果',
+      cantAudio:'浏览器未能启动声音。请点开始再试一次。',
+      invalid:'请检查速度、预读时间和所选节奏型。重复选 1 种，交替选 2 种，随机混合选 3 或 4 种。',
+      weakest: '本轮较不稳的节奏型',
+      paused:'已暂停。继续后从当前拍重新开始。', hidden:'页面进入后台，练习已暂停。',
+      interrupted:'音频打断或调度中断。继续后从当前拍重新开始。',
+      earlyEnd:'还没有完成一拍。可以继续练习或调整设置。',
+      compare:'标准和实际起音', expected:'标准', actual:'实际', accuracy:'节奏准确率', deviation:'平均绝对偏差',
+      missed:'漏弹', extra:'多弹', early:'抢拍', late:'拖拍', correct:'准点', insufficient:'样本不足',
+      stability:'起音偏差波动', switching:'切换拍有误', uneven:'拍内间隔偏差', drift:'基本拍漂移',
+      detail:'当前查看', patternStats:'各节奏型表现', drill:'复练前后相邻节奏', connect:'连接 MIDI',
+      midiOff:'MIDI 未连接', midiUnavailable:'当前浏览器不支持 Web MIDI，可用空格或触控。',
+      midiDenied:'MIDI 未连接成功。可检查设备或浏览器权限。', midiLost:'MIDI 已断开，练习已暂停。',
+      wrongBeat:'有偏差', cleanBeat:'节奏准确', pickBeat:'点击某一拍查看谱面和起音偏差。',
+      onsetUnscored:'示范不记分', trendEven:'暂无明显漂移', ahead:'逐渐抢拍', behind:'逐渐拖拍'
+    };
+    const rhythmConfigDefaults = {
+      mode:'continuous', bpm:60, pattern:'sixteenths', combination:'alternate', length:'8',
+      preview:2, tolerance:'standard', metronome:true, showBeat:false, subdivisions:true, offset:0,
+      pool:['eighths','sixteenths']
+    };
+    function makeRhythmBeat(patternId, beat) {
+      const pattern=RHYTHM_PATTERNS[patternId];
+      let tick=0;
+      const notes=pattern.units.map(units=>{
+        const note={tick:beat*RHYTHM_CFG.ticksPerBeat+tick, units, beat};
+        tick+=units;
+        return note;
+      });
+      return {id:patternId, beat, notes};
+    }
+    function chooseRhythmPattern(config, beat, rng=Math.random) {
+      if (config.mode==='learn') return config.pattern;
+      const pool=config.pool;
+      if (config.mode==='single' || config.combination==='mixed') return pool[Math.floor(rng()*pool.length)];
+      return config.combination==='repeat' ? pool[0] : pool[beat%2];
+    }
+    function rhythmTargetMs(note,bpm) {
+      return note.tick * 60000 / (bpm*RHYTHM_CFG.ticksPerBeat);
+    }
+    function evaluateRhythm(beats, inputs, bpm, level) {
+      const beatMs=60000/bpm;
+      const targets=beats.flatMap(beat=>beat.notes).map(note=>({...note,ms:rhythmTargetMs(note,bpm)}));
+      const [fraction,limit]=RHYTHM_CFG.tolerances[level];
+      const hits=targets.map((target,index)=>{
+        const previous=targets[index-1];
+        const next=targets[index+1];
+        const local=Math.min(previous ? target.ms-previous.ms : beatMs, next ? next.ms-target.ms : beatMs);
+        return {...target,match:local*RHYTHM_CFG.matchingFraction,tolerance:Math.min(limit,local*fraction),input:null,delta:null};
+      });
+      let slot=0;
+      const extras=[];
+      const ordered=inputs.slice().sort((a,b)=>a.ms-b.ms);
+      for (const input of ordered) {
+        while (slot<hits.length && input.ms>hits[slot].ms+hits[slot].match) slot++;
+        const hit=hits[slot];
+        if (!hit || input.ms<hit.ms-hit.match) {extras.push(input);continue;}
+        const delta=input.ms-hit.ms;
+        if (hit.input && Math.abs(hit.delta)<=Math.abs(delta)) {extras.push(input);continue;}
+        if (hit.input) extras.push(hit.input);
+        hit.input=input;
+        hit.delta=delta;
+      }
+      let correct=0, early=0, late=0, missed=0;
+      const deviations=[];
+      for (const hit of hits) {
+        if (hit.delta===null) {hit.result='missed';missed++;continue;}
+        deviations.push(hit.delta);
+        if (Math.abs(hit.delta)<=hit.tolerance) {hit.result='correct';correct++;}
+        else if(hit.delta<0) {hit.result='early';early++;}
+        else {hit.result='late';late++;}
+      }
+      const byBeat=beats.map(beat=>({beat,hits:[],extras:[],uneven:false,wrong:false}));
+      for (const hit of hits) byBeat[hit.beat].hits.push(hit);
+      for (const input of extras) {
+        const index=Math.max(0,Math.min(beats.length-1,Math.floor(input.ms/beatMs)));
+        if (byBeat[index]) byBeat[index].extras.push(input);
+      }
+      const onsetDeltas=[];
+      let uneven=0, switched=0, badSwitch=0;
+      for(const item of byBeat) {
+        const first=item.hits[0];
+        if(first?.delta!==null && first?.delta!==undefined) onsetDeltas.push([item.beat.beat,first.delta]);
+        item.uneven=item.hits.slice(1).some((hit,index)=>{
+          const previous=item.hits[index];
+          return hit.delta!==null && previous.delta!==null && Math.abs(hit.delta-previous.delta)>Math.max(hit.tolerance,previous.tolerance);
+        });
+        item.wrong=item.uneven || item.extras.length>0 || item.hits.some(hit=>hit.result!=='correct');
+        if(item.uneven) uneven++;
+        const previous=beats[item.beat.beat-1];
+        if(previous && previous.id!==item.beat.id) {switched++;if(item.wrong)badSwitch++;}
+      }
+      const mean=values=>values.reduce((sum,n)=>sum+n,0)/values.length;
+      const absError=deviations.length?mean(deviations.map(Math.abs)):null;
+      const offset=deviations.length?mean(deviations):null;
+      const stability=deviations.length>=4?Math.sqrt(mean(deviations.map(n=>(n-offset)**2))):null;
+      let drift=null;
+      if(onsetDeltas.length>=6 && onsetDeltas[onsetDeltas.length-1][0]-onsetDeltas[0][0]>=7) {
+        // 比较开始与末尾的数个拍点，避免单次偏差就宣称发生漂移。
+        const third=Math.floor(onsetDeltas.length/3);
+        const initial=mean(onsetDeltas.slice(0,third).map(pair=>pair[1]));
+        const final=mean(onsetDeltas.slice(-third).map(pair=>pair[1]));
+        drift=final-initial;
+      }
+      let accuracy=0;
+      if(hits.length+extras.length) accuracy=100*correct/(hits.length+extras.length);
+      return {accuracy,correct,early,late,missed,extras,hits,byBeat,absError,offset,stability,drift,uneven,switched,badSwitch};
+    }
+
+    const rhythmSettingsKey='staff-rhythm-settings-v1';
+    const rhythmPoolInputs=new Map();
+    const rhythmVoices=new Set();
+    let rhythm=null;
+    let rhythmEpoch=0;
+    let rhythmAudioTimer=null;
+    let rhythmDrawFrame=null;
+    let rhythmMidi=null;
+    let rhythmMidiInput=null;
+    let rhythmMidiConnecting=false;
+    let rhythmChartIndex=0;
+    let rhythmSelectedBeat=0;
+    let rhythmRestartList=null;
+
+    function rhythmIsOpen() {
+      return document.body.classList.contains('rhythm-open');
+    }
+    function rhythmIsLive() {
+      return rhythm && ['arming','preview','countin','playing'].includes(rhythm.phase);
+    }
+    function updateRhythmRotate() {
+      $('rhythmRotate').textContent=state.manualLandscape?T.exitLandscape:landscape.matches?T.landscapeOn:T.landscape;
+      $('rhythmRotate').disabled=landscape.matches;
+      $('rhythmRotate').setAttribute('aria-pressed',String(state.manualLandscape||landscape.matches));
+    }
+    function setRhythmStatus(text) {
+      if ($('rhythmStatus').textContent!==text) $('rhythmStatus').textContent=text;
+    }
+    function validRhythmConfig(config) {
+      if (!config || !['continuous','single','learn'].includes(config.mode) ||
+          !validInteger(config.bpm,40,160) || !Number.isFinite(config.preview) || config.preview<0 || config.preview>10 ||
+          !validInteger(config.offset,-250,250) || !Object.hasOwn(RHYTHM_PATTERNS,config.pattern) ||
+          !['repeat','alternate','mixed'].includes(config.combination) || !['4','8','16','32','endless'].includes(config.length) ||
+          !Object.hasOwn(RHYTHM_CFG.tolerances,config.tolerance) ||
+          !['metronome','showBeat','subdivisions'].every(key=>typeof config[key]==='boolean') ||
+          !Array.isArray(config.pool) || !config.pool.every(key=>Object.hasOwn(RHYTHM_PATTERNS,key))) return false;
+      if(config.mode==='learn') return true;
+      if(config.mode==='single') return config.pool.length>=1;
+      if(config.combination==='alternate') return config.pool.length===2;
+      if(config.combination==='mixed') return config.pool.length>=3 && config.pool.length<=4;
+      return config.pool.length===1;
+    }
+    function readRhythmForm() {
+      return {
+        mode:$('rhythmMode').value,bpm:$('rhythmBpm').valueAsNumber,pattern:$('rhythmPattern').value,
+        combination:$('rhythmCombination').value,length:$('rhythmLength').value,
+        preview:$('rhythmPreview').valueAsNumber,tolerance:$('rhythmTolerance').value,
+        metronome:$('rhythmMetronome').checked,showBeat:$('rhythmShowBeat').checked,
+        subdivisions:$('rhythmSubdivisions').checked,offset:$('rhythmOffset').valueAsNumber,
+        pool:[...rhythmPoolInputs].filter(([,input])=>input.checked).map(([id])=>id)
+      };
+    }
+    function writeRhythmForm(config) {
+      $('rhythmMode').value=config.mode;
+      $('rhythmBpm').value=String(config.bpm);
+      $('rhythmPattern').value=config.pattern;
+      $('rhythmCombination').value=config.combination;
+      $('rhythmLength').value=config.length;
+      $('rhythmPreview').value=String(config.preview);
+      $('rhythmTolerance').value=config.tolerance;
+      $('rhythmMetronome').checked=config.metronome;
+      $('rhythmShowBeat').checked=config.showBeat;
+      $('rhythmSubdivisions').checked=config.subdivisions;
+      $('rhythmOffset').value=String(config.offset);
+      for(const [id,input] of rhythmPoolInputs) input.checked=config.pool.includes(id);
+    }
+    function rhythmSettings() {
+      try {
+        const preferences=JSON.parse(localStorage.getItem(rhythmSettingsKey)||'null');
+        if(validRhythmConfig(preferences)) return preferences;
+      } catch (_) {}
+      return rhythmConfigDefaults;
+    }
+    function syncRhythmForm(updatePool=false) {
+      const mode=$('rhythmMode').value;
+      const combination=$('rhythmCombination').value;
+      $('rhythmPatternWrap').classList.toggle('hidden',mode!=='learn');
+      $('rhythmPoolWrap').classList.toggle('hidden',mode==='learn');
+      $('rhythmDemo').classList.toggle('hidden',mode!=='learn');
+      $('rhythmSubdivisionWrap').classList.toggle('hidden',mode!=='learn');
+      document.querySelectorAll('.rhythm-continuous').forEach(el=>el.classList.toggle('hidden',mode!=='continuous'));
+      if(updatePool && mode==='continuous') {
+        const count=combination==='repeat'?1:combination==='alternate'?2:4;
+        const checked=[...rhythmPoolInputs].filter(([,el])=>el.checked).map(([id])=>id);
+        const available=[...new Set([...checked,'eighths','sixteenths','eighthFirst','eighthLast',...rhythmPoolInputs.keys()])];
+        const selected=new Set(available.slice(0,count));
+        for(const [id,input] of rhythmPoolInputs) input.checked=selected.has(id);
+      }
+      if(mode==='learn') $('rhythmScore').innerHTML=rhythmScoreSvg([makeRhythmBeat($('rhythmPattern').value,0)]);
+      else $('rhythmScore').textContent='';
+      setRhythmStatus(mode==='single'?RHYTHM_LABELS.onePattern:'');
+    }
+    function openRhythm() {
+      if(isRoundActive() || roundPhase==='feedback') return;
+      stopTransport();
+      document.body.classList.add('rhythm-open');
+      $('rhythmPage').classList.remove('hidden');
+      writeRhythmForm(rhythmSettings());
+      syncRhythmForm();
+      updateRhythmRotate();
+      $('rhythmTitle').focus();
+    }
+    function closeRhythm() {
+      resetRhythmView();
+      $('rhythmPage').classList.add('hidden');
+      document.body.classList.remove('rhythm-open');
+      $('rhythmOpen').focus();
+    }
+    function renderRhythmControls() {
+      const paused=rhythm?.phase==='paused';
+      const active=rhythmIsLive()||paused;
+      const results=rhythm?.phase==='result';
+      $('rhythmPage').classList.toggle('rhythm-shown',active);
+      $('rhythmForm').classList.toggle('hidden',active||results);
+      $('rhythmStage').classList.toggle('hidden',results);
+      $('rhythmSessionControls').classList.toggle('hidden',!active);
+      $('rhythmResult').classList.toggle('hidden',!results);
+      $('rhythmTap').classList.toggle('hidden',!active||rhythm.demo);
+      $('rhythmTap').disabled=!['countin','playing'].includes(rhythm?.phase);
+      $('rhythmPause').disabled=rhythm?.phase==='arming';
+      $('rhythmPause').textContent=paused?RHYTHM_LABELS.resume:RHYTHM_LABELS.pause;
+    }
+    function cancelRhythmSchedule() {
+      rhythmEpoch++;
+      clearTimeout(rhythmAudioTimer);
+      cancelAnimationFrame(rhythmDrawFrame);
+      for(const voice of rhythmVoices) {
+        try {voice.stop();} catch (_) {}
+      }
+      rhythmVoices.clear();
+    }
+    function resetRhythmView() {
+      cancelRhythmSchedule();
+      rhythm=null;
+      rhythmRestartList=null;
+      $('rhythmProgress').textContent='';
+      renderRhythmControls();
+      syncRhythmForm();
+    }
+    function rhythmTone(midi,when,duration,volume,kind) {
+      const voice=tone(midi,when,duration,volume,kind);
+      rhythmVoices.add(voice);
+      const cleanup=voice.onended;
+      voice.onended=()=>{
+        cleanup();
+        rhythmVoices.delete(voice);
+      };
+    }
+    function ensureRhythmBeats(end) {
+      const target=Math.min(end,rhythm.total);
+      while(rhythm.beats.length<target) {
+        const index=rhythm.beats.length;
+        const id=rhythm.seeds?.[index]||chooseRhythmPattern(rhythm.config,index);
+        rhythm.beats.push(makeRhythmBeat(id,index));
+      }
+    }
+    function rhythmOutputTime(perfNow) {
+      const stamp=audioContext.getOutputTimestamp?.();
+      const now=performance.now();
+      if(stamp && stamp.performanceTime>0 && Number.isFinite(stamp.contextTime) &&
+          Math.abs(now-stamp.performanceTime)<1000) {
+        return stamp.contextTime+(perfNow-stamp.performanceTime)/1000;
+      }
+      return audioContext.currentTime+(perfNow-now)/1000;
+    }
+    function rhythmBeatAt(audioTime) {
+      return rhythm.anchorBeat+(audioTime-rhythm.anchorAudio)/rhythm.beatSeconds;
+    }
+    async function startRhythmFromForm(demo=false) {
+      if(!$('rhythmForm').reportValidity()) return;
+      const config=readRhythmForm();
+      if(!validRhythmConfig(config)) {setRhythmStatus(RHYTHM_LABELS.invalid);return;}
+      try {localStorage.setItem(rhythmSettingsKey,JSON.stringify(config));} catch (_) {}
+      await beginRhythm(config,demo);
+    }
+    async function beginRhythm(config,demo,seeds=null,totalOverride=null) {
+      cancelRhythmSchedule();
+      let total=1;
+      if(config.mode==='continuous') total=config.length==='endless'?Infinity:Number(config.length);
+      if(totalOverride!==null) total=totalOverride;
+      rhythm={config:{...config,pool:config.pool.slice()},demo,seeds,total,beats:[],inputs:[],phase:'arming',
+        beatSeconds:60/config.bpm,anchorBeat:0,anchorAudio:null,nextTick:0,countIn:RHYTHM_CFG.countIn,lastDraw:''};
+      rhythmRestartList=seeds;
+      ensureRhythmBeats(8);
+      renderRhythmScore(0);
+      renderRhythmControls();
+      await armRhythmSegment(0,config.preview,RHYTHM_CFG.countIn);
+    }
+    async function armRhythmSegment(beat,previewSeconds,countIn) {
+      const token=rhythmEpoch;
+      rhythm.phase='arming';
+      renderRhythmControls();
+      setRhythmStatus(RHYTHM_LABELS.checking);
+      const ready=await ensureAudio();
+      if(token!==rhythmEpoch || !rhythm) return;
+      if(!ready || document.hidden) {
+        rhythm.anchorBeat=beat;
+        rhythm.phase='paused';
+        renderRhythmControls();
+        setRhythmStatus(ready?RHYTHM_LABELS.hidden:RHYTHM_LABELS.cantAudio);
+        return;
+      }
+      audioContext.onstatechange=()=>{
+        if(rhythmIsLive() && rhythm.anchorAudio!==null && audioContext.state!=='running') pauseRhythm(RHYTHM_LABELS.interrupted);
+      };
+      rhythm.anchorBeat=beat;
+      rhythm.countIn=countIn;
+      rhythm.anchorAudio=audioContext.currentTime+RHYTHM_CFG.leadSeconds+previewSeconds+countIn*rhythm.beatSeconds;
+      rhythm.nextTick=(beat-countIn)*RHYTHM_CFG.ticksPerBeat;
+      rhythm.phase='preview';
+      rhythm.lastDraw='';
+      scheduleRhythmAudio(token);
+      rhythmFrame(token);
+    }
+    function scheduleRhythmAudio(token) {
+      if(token!==rhythmEpoch||!rhythmIsLive()) return;
+      const {beatSeconds,anchorAudio,anchorBeat,config, demo}=rhythm;
+      const step=beatSeconds/RHYTHM_CFG.ticksPerBeat;
+      const start=anchorBeat*RHYTHM_CFG.ticksPerBeat;
+      const end=rhythm.total*RHYTHM_CFG.ticksPerBeat;
+      const base=audioContext.currentTime;
+      while(rhythm.nextTick<end) {
+        const index=rhythm.nextTick;
+        const when=anchorAudio+(index-start)*step;
+        if(when>base+RHYTHM_CFG.lookahead) break;
+        rhythm.nextTick++;
+        const before=index<start;
+        const beat=Math.floor(index/RHYTHM_CFG.ticksPerBeat);
+        const click=index%RHYTHM_CFG.ticksPerBeat===0 && (before||config.metronome||demo);
+        const accent=before ? index===(anchorBeat-rhythm.countIn)*RHYTHM_CFG.ticksPerBeat : beat%4===0;
+        if(!before) ensureRhythmBeats(beat+1);
+        const onset=!before&&demo?rhythm.beats[beat].notes.find(note=>note.tick===index):null;
+        if((click||onset) && when<base-RHYTHM_CFG.lateScheduleSeconds) {
+          pauseRhythm(RHYTHM_LABELS.interrupted);
+          return;
+        }
+        if(click) rhythmTone(accent?92:87,Math.max(base,when),.036,.09,'sine');
+        if(onset) rhythmTone(64,Math.max(base,when),Math.min(.18,onset.units*step*.68),.15,'triangle');
+      }
+      if(rhythm.nextTick<end) rhythmAudioTimer=setTimeout(()=>scheduleRhythmAudio(token),RHYTHM_CFG.pollMs);
+    }
+    function rhythmFrame(token) {
+      if(token!==rhythmEpoch || !rhythmIsLive()) return;
+      const beat=rhythmBeatAt(rhythmOutputTime(performance.now()));
+      if(beat>=rhythm.total) {finishRhythm(rhythm.total);return;}
+      const relative=beat-rhythm.anchorBeat;
+      const phase=relative< -rhythm.countIn?'preview':relative<0?'countin':'playing';
+      if(phase!==rhythm.phase) {
+        rhythm.phase=phase;
+        renderRhythmControls();
+        if (phase==='playing' && !rhythm.demo) $('rhythmTap').focus({preventScroll:true});
+      }
+      if(phase==='preview') setRhythmStatus(RHYTHM_LABELS.previewing);
+      else if(phase==='countin') {
+        const number=Math.min(rhythm.countIn,rhythm.countIn+Math.floor(relative)+1);
+        setRhythmStatus(`预备 · ${number} / ${rhythm.countIn}`);
+      } else {
+        setRhythmStatus(rhythm.demo?RHYTHM_LABELS.demoing:RHYTHM_LABELS.playing);
+      }
+      const index=Math.max(rhythm.anchorBeat,Math.floor(beat));
+      const count=rhythm.total===Infinity?`第 ${index+1} 拍`:`${index+1} / ${rhythm.total} 拍`;
+      const progress=`${rhythm.config.bpm} BPM · ${count}`;
+      if($('rhythmProgress').textContent!==progress) $('rhythmProgress').textContent=progress;
+      renderRhythmScore(index,phase==='playing'?beat:null);
+      rhythmDrawFrame=requestAnimationFrame(()=>rhythmFrame(token));
+    }
+    function rhythmBeatStartWindow(beat) {
+      const beatMs=rhythm.beatSeconds*1000;
+      const notes=rhythm.beats[beat]?.notes;
+      const previous=rhythm.beats[beat-1]?.notes;
+      const prior=previous?.[previous.length-1];
+      const edge=beat*beatMs;
+      const right=notes?.[1]?rhythmTargetMs(notes[1],rhythm.config.bpm)-edge:beatMs;
+      const left=prior?edge-rhythmTargetMs(prior,rhythm.config.bpm):beatMs;
+      return Math.min(left,right)*RHYTHM_CFG.matchingFraction;
+    }
+    function recordRhythmTap(event,pitch=null) {
+      if(!rhythmIsLive() || rhythm.demo || rhythm.anchorAudio===null || document.hidden) return;
+      const timestamp=event.timeStamp;
+      const now=performance.now();
+      const inputTime=Number.isFinite(timestamp)&&Math.abs(timestamp-now)<1000?timestamp:now;
+      const ms=rhythmBeatAt(rhythmOutputTime(inputTime))*rhythm.beatSeconds*1000-rhythm.config.offset;
+      const edge=rhythm.anchorBeat*rhythm.beatSeconds*1000;
+      const earlyEdge=rhythmBeatStartWindow(rhythm.anchorBeat);
+      if(ms<edge-earlyEdge || ms>=rhythm.total*rhythm.beatSeconds*1000) return;
+      rhythm.inputs.push({ms,pitch});
+    }
+    function completedRhythmBeats() {
+      if(rhythm.anchorAudio===null || rhythm.phase==='paused') return rhythm.anchorBeat;
+      return Math.max(rhythm.anchorBeat,Math.min(rhythm.total,Math.floor(rhythmBeatAt(rhythmOutputTime(performance.now())))));
+    }
+    function pauseRhythm(message=RHYTHM_LABELS.paused) {
+      if(!rhythmIsLive()) return;
+      const completed=completedRhythmBeats();
+      cancelRhythmSchedule();
+      ensureRhythmBeats(completed+1);
+      const boundary=completed*rhythm.beatSeconds*1000;
+      const cutoff=completed<rhythm.total?boundary-rhythmBeatStartWindow(completed):boundary;
+      rhythm.inputs=rhythm.inputs.filter(input=>input.ms<cutoff);
+      rhythm.anchorBeat=completed;
+      rhythm.anchorAudio=null;
+      rhythm.phase='paused';
+      renderRhythmControls();
+      setRhythmStatus(message);
+    }
+    function resumeRhythm() {
+      if(rhythm?.phase!=='paused') return;
+      cancelRhythmSchedule();
+      return armRhythmSegment(rhythm.anchorBeat,0,RHYTHM_CFG.resumeCountIn);
+    }
+    function finishRhythm(completed) {
+      if(!rhythm) return;
+      cancelRhythmSchedule();
+      const demo=rhythm.demo;
+      if(demo || completed<1) {
+        resetRhythmView();
+        setRhythmStatus(demo?RHYTHM_LABELS.onsetUnscored:RHYTHM_LABELS.earlyEnd);
+        return;
+      }
+      ensureRhythmBeats(completed);
+      const duration=completed*rhythm.beatSeconds*1000;
+      const data=evaluateRhythm(rhythm.beats.slice(0,completed),rhythm.inputs.filter(input=>input.ms<duration),
+        rhythm.config.bpm,rhythm.config.tolerance);
+      rhythm.phase='result';
+      rhythm.result=data;
+      rhythmChartIndex=0;
+      rhythmSelectedBeat=-1;
+      renderRhythmControls();
+      renderRhythmResult();
+      $('rhythmResultTitle').scrollIntoView?.({block:'nearest'});
+    }
+
+    function rhythmScoreSvg(beats,activeBeat=null,animateSubdivisions=false) {
+      if(!beats.length) return '';
+      const beatWidth=76;
+      const width=52+beatWidth*beats.length;
+      const ink='var(--note-ink)';
+      const staff='var(--staff-line)';
+      const stroke=(x1,y1,x2,y2,color=ink,weight=1.3)=>
+        `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${color}" stroke-width="${weight}"/>`;
+      const start=48;
+      const end=width-4;
+      const score=beats.map((beat,index)=>{
+        const left=start+index*beatWidth;
+        const onsets=beat.notes.map(note=>left+8+(note.tick%4)*17);
+        const active=activeBeat!==null && Math.floor(activeBeat)===beat.beat;
+        let markup=active?`<rect x="${left}" width="${beatWidth}" y="13" height="61" rx="4" fill="var(--blue-soft)"/>`:'';
+        const beams=beat.notes.length>1;
+        const stem=(x)=>x+5;
+        for(const x of onsets) {
+          markup+=`<ellipse cx="${x}" cy="64" rx="5.3" ry="3.7" transform="rotate(-18 ${x} 64)" fill="${ink}"/>`;
+          markup+=stroke(stem(x),64,beams?28:32,ink,1.4);
+        }
+        if(beams) {
+          markup+=stroke(stem(onsets[0]),29,stem(onsets[onsets.length-1]),29,ink,4);
+          for(let i=0;i<beat.notes.length;i++) {
+            if(beat.notes[i].units!==1) continue;
+            const x=stem(onsets[i]);
+            if(beat.notes[i+1]?.units===1) markup+=stroke(x,35,stem(onsets[i+1]),35,ink,3.5);
+            else if(beat.notes[i-1]?.units!==1) {
+              const direction=i===0?1:-1;
+              markup+=stroke(x,35,x+direction*9,35,ink,3.5);
+            }
+          }
+        }
+        for(let i=0;i<beat.notes.length;i++) {
+          if(beat.notes[i].units===3) markup+=`<circle cx="${onsets[i]+9}" cy="60" r="1.5" fill="${ink}"/>`;
+        }
+        if(animateSubdivisions) {
+          const step=active?Math.floor((activeBeat-beat.beat)*4):-1;
+          for(let part=0;part<4;part++) {
+            markup+=`<circle cx="${left+8+17*part}" cy="79" r="${part===step?3.1:1.7}" fill="${part===step?'var(--blue)':'var(--staff-line)'}"/>`;
+          }
+        }
+        if((beat.beat+1)%4===0) markup+=stroke(left+beatWidth-1,32,left+beatWidth-1,64,staff);
+        return markup;
+      }).join('');
+      const lines=Array.from({length:5},(_,i)=>stroke(5,32+i*8,end,32+i*8,staff,.8)).join('');
+      const signature=beats[0].beat===0&&beats.length>1?
+        `<text x="36" y="47" font-size="16" fill="${ink}">4</text><text x="36" y="63" font-size="16" fill="${ink}">4</text>`:'';
+      return `<svg viewBox="0 0 ${width} 88" role="img" aria-label="五线谱节奏">
+        ${score}${lines}<text x="22" y="68" text-anchor="middle" font-size="43" font-family="Georgia, serif" fill="${ink}">𝄞</text>${signature}
+      </svg>`;
+    }
+    function renderRhythmScore(index,position=null) {
+      const page=Math.floor(index/8)*8;
+      const subdivisions=rhythm.demo&&rhythm.config.subdivisions;
+      const highlight=rhythm.config.showBeat || subdivisions;
+      const display=highlight?position:null;
+      const key=`${page}|${display===null?'':subdivisions?Math.floor(display*4):Math.floor(display)}`;
+      if(key===rhythm.lastDraw) return;
+      rhythm.lastDraw=key;
+      ensureRhythmBeats(page+8);
+      const blocks=[];
+      for(let start=page;start<Math.min(rhythm.beats.length,page+8);start+=4) {
+        const bar=rhythm.beats.slice(start,Math.min(start+4,page+8));
+        blocks.push(rhythmScoreSvg(bar,display,subdivisions));
+      }
+      $('rhythmScore').innerHTML=blocks.join('');
+    }
+    const rhythmMs=value=>value===null?'—':`${Math.round(value)} ms`;
+    const signedRhythmMs=value=>value===null?'—':`${value>0?'+':''}${Math.round(value)} ms`;
+    function renderRhythmResult() {
+      const result=rhythm.result;
+      const metrics=$('rhythmMetrics');
+      metrics.textContent='';
+      let direction=RHYTHM_LABELS.insufficient;
+      if(result.drift!==null) direction=result.drift>35?RHYTHM_LABELS.behind:result.drift< -35?RHYTHM_LABELS.ahead:RHYTHM_LABELS.trendEven;
+      const values=[
+        [RHYTHM_LABELS.accuracy,`${result.accuracy.toFixed(1)}%`],
+        [RHYTHM_LABELS.deviation,rhythmMs(result.absError)],
+        [RHYTHM_LABELS.stability,rhythmMs(result.stability)],
+        [RHYTHM_LABELS.early,`${result.early} 次`], [RHYTHM_LABELS.late,`${result.late} 次`],
+        [RHYTHM_LABELS.missed,`${result.missed} 次`], [RHYTHM_LABELS.extra,`${result.extras.length} 次`],
+        [RHYTHM_LABELS.uneven,`${result.uneven} 拍`], [RHYTHM_LABELS.switching,`${result.badSwitch} / ${result.switched} 拍`],
+        [RHYTHM_LABELS.drift,direction]
+      ];
+      for(const [label,value] of values) {
+        const tile=document.createElement('div');
+        tile.className='stat';
+        appendText(tile,'div',label,'stat-label');
+        appendText(tile,'div',String(value),'stat-value');
+        metrics.appendChild(tile);
+      }
+      const summaries=new Map();
+      for(const beat of result.byBeat) {
+        const row=summaries.get(beat.beat.id)||{count:0,correct:0};
+        row.count++;
+        if(!beat.wrong) row.correct++;
+        summaries.set(beat.beat.id,row);
+      }
+      const target=$('rhythmPatternStats');
+      target.textContent='';
+      for(const [id,row] of summaries) {
+        appendText(target,'p',`${RHYTHM_PATTERNS[id].label} · ${row.correct} / ${row.count} 拍准确`);
+      }
+      const weakest=[...summaries].filter(([,row])=>row.count>=2 && row.correct<row.count)
+        .sort(([,a],[,b])=>a.correct/a.count-b.correct/b.count);
+      if(weakest.length) {
+        const [id,row]=weakest[0];
+        appendText(target,'strong',`${RHYTHM_LABELS.weakest} · ${RHYTHM_PATTERNS[id].label}（${row.count-row.correct} / ${row.count} 拍有偏差）`);
+      }
+      const problem=result.byBeat.findIndex(beat=>beat.wrong);
+      showRhythmBeat(problem<0?0:problem);
+    }
+    function renderRhythmChart() {
+      const target=$('rhythmChart');
+      target.textContent='';
+      const pageSize=8;
+      const beats=rhythm.result.byBeat;
+      const start=rhythmChartIndex*pageSize;
+      const end=Math.min(start+pageSize,beats.length);
+      $('rhythmChartPrevious').disabled=start===0;
+      $('rhythmChartNext').disabled=end===beats.length;
+      $('rhythmChartPage').textContent=`${start+1}–${end} / ${beats.length} 拍`;
+      const beatMs=rhythm.beatSeconds*1000;
+      for(let index=start;index<end;index++) {
+        const item=beats[index];
+        const button=document.createElement('button');
+        button.type='button';
+        button.className='rhythm-beat';
+        button.setAttribute('aria-pressed',String(index===rhythmSelectedBeat));
+        button.setAttribute('aria-label',`第 ${index+1} 拍 · ${item.wrong?RHYTHM_LABELS.wrongBeat:RHYTHM_LABELS.cleanBeat}`);
+        appendText(button,'strong',`第 ${index+1} 拍 · ${item.wrong?RHYTHM_LABELS.wrongBeat:RHYTHM_LABELS.cleanBeat}`);
+        const row=(text,points)=>{
+          const element=appendText(button,'span',text,'rhythm-row');
+          for(const point of points) {
+            const dot=appendText(element,'span','','rhythm-dot '+point.className);
+            const relative=point.ms-index*beatMs;
+            dot.style.left=`${Math.min(98,Math.max(2,10+82*relative/beatMs))}%`;
+            dot.title=rhythmMs(point.ms);
+          }
+        };
+        row(RHYTHM_LABELS.expected,item.hits.map(hit=>({ms:hit.ms,className:''})));
+        const actual=item.hits.filter(hit=>hit.input).map(hit=>({ms:hit.input.ms,className:
+          hit.result==='correct'?'actual':'actual off-beat'}));
+        row(RHYTHM_LABELS.actual,actual.concat(item.extras.map(input=>({ms:input.ms,className:'actual off-beat'}))));
+        button.addEventListener('click',()=>showRhythmBeat(index));
+        target.appendChild(button);
+      }
+    }
+    function showRhythmBeat(index) {
+      const item=rhythm.result.byBeat[index];
+      if(!item) return;
+      rhythmSelectedBeat=index;
+      rhythmChartIndex=Math.floor(index/8);
+      renderRhythmChart();
+      const detail=$('rhythmDetail');
+      detail.innerHTML=rhythmScoreSvg([item.beat]);
+      appendText(detail,'strong',`第 ${index+1} 拍 · ${RHYTHM_PATTERNS[item.beat.id].label}`);
+      const list=document.createElement('ul');
+      for(const hit of item.hits) {
+        const actual=hit.input? rhythmMs(hit.input.ms):'—';
+        appendText(list,'li',`${RHYTHM_LABELS.expected} ${rhythmMs(hit.ms)} · ${RHYTHM_LABELS.actual} ${actual} · ${RHYTHM_LABELS[hit.result]} ${signedRhythmMs(hit.delta)}`);
+      }
+      for(const input of item.extras) appendText(list,'li',`${RHYTHM_LABELS.extra} · ${rhythmMs(input.ms)}`);
+      if(item.uneven) appendText(list,'li',RHYTHM_LABELS.uneven);
+      detail.appendChild(list);
+    }
+    function updateRhythmMidi() {
+      if(!rhythmMidi) return;
+      const ports=[...rhythmMidi.inputs.values()].filter(input=>input.state==='connected');
+      const previous=rhythmMidiInput;
+      const existing=ports.find(input=>input.id===previous?.id);
+      if(previous && !existing && rhythmIsLive()) pauseRhythm(RHYTHM_LABELS.midiLost);
+      const select=$('rhythmMidiPort');
+      select.textContent='';
+      for(const port of ports) {
+        const option=appendText(select,'option',port.name||'MIDI');
+        option.value=port.id;
+      }
+      select.classList.toggle('hidden',ports.length===0);
+      chooseRhythmMidi(existing||ports[0]||null);
+    }
+    function chooseRhythmMidi(port) {
+      if(rhythmMidiInput) rhythmMidiInput.onmidimessage=null;
+      rhythmMidiInput=port;
+      $('rhythmMidiStatus').textContent=port? `已连接 · ${port.name||'MIDI'}`:RHYTHM_LABELS.midiOff;
+      if(!port) return;
+      $('rhythmMidiPort').value=port.id;
+      port.onmidimessage=event=>{
+        const [status,pitch,velocity]=event.data;
+        if((status&0xf0)===0x90 && velocity>0) recordRhythmTap(event,pitch);
+      };
+    }
+    async function connectRhythmMidi() {
+      if(!navigator.requestMIDIAccess || rhythmMidiConnecting) return;
+      rhythmMidiConnecting=true;
+      try {
+        rhythmMidi=await navigator.requestMIDIAccess({sysex:false});
+        rhythmMidi.onstatechange=updateRhythmMidi;
+        updateRhythmMidi();
+      } catch (_) {
+        $('rhythmMidiStatus').textContent=RHYTHM_LABELS.midiDenied;
+      } finally {
+        rhythmMidiConnecting=false;
+      }
+    }
+    function setupRhythm() {
+      document.querySelectorAll('[data-rhythm]').forEach(el=>el.textContent=RHYTHM_LABELS[el.dataset.rhythm]);
+      const options=keys=>keys.map(key=>[key,RHYTHM_LABELS[key]]);
+      addOptions('rhythmMode',options(['continuous','single','learn']));
+      addOptions('rhythmCombination',options(['repeat','alternate','mixed']));
+      addOptions('rhythmLength',['4','8','16','32'].map(value=>[value,`${value} 拍`]).concat([['endless',RHYTHM_LABELS.endless]]));
+      addOptions('rhythmTolerance',options(['relaxed','standard','strict']));
+      addOptions('rhythmPattern',Object.entries(RHYTHM_PATTERNS).map(([id,pattern])=>[id,pattern.label]));
+      for(const [id,pattern] of Object.entries(RHYTHM_PATTERNS)) {
+        const label=document.createElement('label');
+        label.className='check-label';
+        const input=document.createElement('input');
+        input.type='checkbox';
+        label.appendChild(input);
+        appendText(label,'span',pattern.label);
+        $('rhythmPool').appendChild(label);
+        rhythmPoolInputs.set(id,input);
+      }
+      const midiSupported=typeof navigator!=='undefined' && typeof navigator.requestMIDIAccess==='function';
+      $('rhythmConnect').disabled=!midiSupported;
+      $('rhythmMidiStatus').textContent=midiSupported?RHYTHM_LABELS.midiOff:RHYTHM_LABELS.midiUnavailable;
+      $('rhythmOpen').addEventListener('click',openRhythm);
+      $('rhythmBack').addEventListener('click',closeRhythm);
+      $('rhythmRotate').addEventListener('click',()=>{state.manualLandscape=!state.manualLandscape;applyLayout();});
+      $('rhythmForm').addEventListener('submit',event=>{event.preventDefault();startRhythmFromForm();});
+      $('rhythmMode').addEventListener('change',()=>syncRhythmForm(true));
+      $('rhythmCombination').addEventListener('change',()=>syncRhythmForm(true));
+      $('rhythmPattern').addEventListener('change',()=>syncRhythmForm());
+      $('rhythmDemo').addEventListener('click',()=>startRhythmFromForm(true));
+      $('rhythmPause').addEventListener('click',()=>{if(rhythm?.phase==='paused') resumeRhythm();else pauseRhythm();});
+      $('rhythmRestart').addEventListener('click',()=>{
+        if(!rhythm) return;
+        const seeds=rhythmRestartList||rhythm.beats.map(beat=>beat.id);
+        beginRhythm(rhythm.config,rhythm.demo,seeds,rhythm.total);
+      });
+      $('rhythmStop').addEventListener('click',()=>{if(rhythm) finishRhythm(completedRhythmBeats());});
+      $('rhythmConnect').addEventListener('click',connectRhythmMidi);
+      $('rhythmMidiPort').addEventListener('change',event=>chooseRhythmMidi(rhythmMidi.inputs.get(event.target.value)));
+      $('rhythmTap').addEventListener('pointerdown',event=>{
+        if(event.button!==0) return;
+        event.preventDefault();
+        recordRhythmTap(event);
+      });
+      $('rhythmTap').addEventListener('click',event=>{if(event.detail===0) recordRhythmTap(event);});
+      document.addEventListener('keydown',event=>{
+        if(!rhythmIsOpen() || event.code!=='Space' || event.repeat ||
+            /INPUT|SELECT|TEXTAREA/.test(event.target.tagName) ||
+            (event.target.tagName==='BUTTON' && event.target.id!=='rhythmTap') || !rhythmIsLive()) return;
+        event.preventDefault();
+        recordRhythmTap(event);
+      });
+      $('rhythmNext').addEventListener('click',()=>beginRhythm(rhythm.config,false));
+      $('rhythmSetup').addEventListener('click',resetRhythmView);
+      $('rhythmChartPrevious').addEventListener('click',()=>{if(rhythmChartIndex>0){rhythmChartIndex--;renderRhythmChart();}});
+      $('rhythmChartNext').addEventListener('click',()=>{if((rhythmChartIndex+1)*8<rhythm.result.byBeat.length){rhythmChartIndex++;renderRhythmChart();}});
+      $('rhythmDrill').addEventListener('click',()=>{
+        const start=Math.max(0,rhythmSelectedBeat-1);
+        const ids=rhythm.result.byBeat.slice(start,rhythmSelectedBeat+2).map(item=>item.beat.id);
+        beginRhythm({...rhythm.config,mode:'continuous'},false,ids,ids.length);
+      });
+    }
+
     setupRoundViews();
+    setupRhythm();
     chooseQuestion();updateStats();applyLayout();
     loadRoundHistory();
     setInterval(()=>{const s=Math.floor((Date.now()-state.startedAt)/1000);$('timer').textContent=`${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;},1000);
