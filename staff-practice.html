@@ -387,8 +387,10 @@
     .rhythm-score svg, .rhythm-detail svg { display: block; width: 100%; max-height: 144px; }
     .rhythm-score svg + svg { border-top: 1px solid var(--line); }
     .rhythm-status { font-size: 13px; color: var(--muted); min-height: 25px; }
+    .rhythm-shown #rhythmStatus { color: var(--ink); font-weight: 700; }
     .rhythm-tap { margin-top: 9px; min-height: 62px; width: 100%; border: 1px solid var(--selection); border-radius: 12px; background: var(--blue-soft); color: var(--ready-ink); font-weight: 700; user-select: none; touch-action: manipulation; }
     .rhythm-tap:active { background: var(--selection); }
+    .rhythm-tap:disabled { opacity: .55; cursor: default; }
     .rhythm-result .report-metrics { margin: 12px 0; }
     .rhythm-chart { display: grid; grid-template-columns: repeat(auto-fit,minmax(134px,1fr)); gap: 7px; margin: 8px 0; }
     .rhythm-beat { color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 8px; text-align: left; font-size: 12px; }
@@ -401,8 +403,10 @@
     .rhythm-detail svg { max-width: 350px; }
     .rhythm-detail ul { margin: 4px 0; padding-left: 22px; font-size: 13px; }
     .rhythm-shown .rhythm-head { margin-bottom: 4px; }
+    .landscape .rhythm-shown .rhythm-stage { display: grid; grid-template-columns: auto minmax(0,1fr); align-items: center; column-gap: 10px; }
+    .landscape .rhythm-shown .rhythm-status, .landscape .rhythm-shown .rhythm-score { grid-column: 1 / -1; }
     .landscape .rhythm-shown .rhythm-score svg { max-height: 83px; }
-    .landscape .rhythm-shown .rhythm-tap { min-height: 52px; }
+    .landscape .rhythm-shown .rhythm-tap { margin-top: 0; min-height: 52px; }
     @media(max-width:500px) {
       .rhythm-page .round-fields { grid-template-columns: repeat(2,minmax(0,1fr)); }
       .rhythm-head .ghost-btn, .rhythm-controls .ghost-btn { font-size: 12px; }
@@ -630,11 +634,11 @@
         </div>
       </form>
       <div class="rhythm-stage" id="rhythmStage">
-        <div id="rhythmScore" class="rhythm-score"></div>
         <div class="rhythm-status">
           <span id="rhythmStatus" role="status"></span>
           <span id="rhythmProgress"></span>
         </div>
+        <div id="rhythmScore" class="rhythm-score"></div>
         <div class="rhythm-buttons hidden" id="rhythmSessionControls">
           <button class="ghost-btn" id="rhythmPause" type="button" data-rhythm="pause"></button>
           <button class="ghost-btn" id="rhythmRestart" type="button" data-rhythm="restart"></button>
@@ -2378,11 +2382,13 @@
       mixed:'随机混合', length:'练习长度', endless:'持续训练', preview:'预读（秒）', tolerance:'评价精度',
       relaxed:'宽松', standard:'标准', strict:'严格', beat:'进行中的节拍声', showBeat:'显示当前拍',
       subdivisions:'示范时显示拍内细分', offset:'延迟补偿（毫秒）', offsetHelp:'测得按键普遍晚 30 毫秒时可填 30。默认 0。',
-      inputHelp:'用空格、触控区或已连接的 MIDI 琴键打节奏。每次按下算一个起音。',
+      inputHelp:'数完预备拍，从下一拍开始。用空格、触控区或已连接的 MIDI 琴键，每个音符按一次。初次练习可选「学习与模仿」，先听示范。',
       onePattern:'单拍题目从勾选的节奏型中随机抽取。', pool:'练习的节奏型',
       stop:'结束', start:'开始训练', pause:'暂停', resume:'继续', restart:'重新开始',
-      demo:'听示范', tap:'打拍子 · 空格', setup:'调整设置', next:'换一轮', retry:'复练这段',
-      checking:'准备音频…', previewing:'先看谱', playing:'保持基本拍', demoing:'正在示范', done:'节奏练习结果',
+      demo:'听示范', tap:'点这里打拍子 · 或按空格', setup:'调整设置', next:'换一轮', retry:'复练这段',
+      checking:'准备音频…', previewing:'先看谱', previewNext:'秒后数预备拍',
+      countIn:'预备', nextBeat:'数完下一拍开始', nextDemo:'数完听示范',
+      playing:'开始 · 从左到右，每个音符按一次', demoing:'正在示范', done:'节奏练习结果',
       cantAudio:'浏览器未能启动声音。请点开始再试一次。',
       invalid:'请检查速度、预读时间和所选节奏型。重复选 1 种，交替选 2 种，随机混合选 3 或 4 种。',
       weakest: '本轮较不稳的节奏型',
@@ -2400,7 +2406,7 @@
     };
     const rhythmConfigDefaults = {
       mode:'continuous', bpm:60, pattern:'sixteenths', combination:'alternate', length:'8',
-      preview:2, tolerance:'standard', metronome:true, showBeat:false, subdivisions:true, offset:0,
+      preview:2, tolerance:'standard', metronome:true, showBeat:true, subdivisions:true, offset:0,
       pool:['eighths','sixteenths']
     };
     function makeRhythmBeat(patternId, beat) {
@@ -2743,10 +2749,15 @@
         renderRhythmControls();
         if (phase==='playing' && !rhythm.demo) $('rhythmTap').focus({preventScroll:true});
       }
-      if(phase==='preview') setRhythmStatus(RHYTHM_LABELS.previewing);
-      else if(phase==='countin') {
+      if(phase==='preview') {
+        const remaining=(-relative-rhythm.countIn)*rhythm.beatSeconds-RHYTHM_CFG.leadSeconds;
+        const seconds=Math.max(0,Math.ceil(remaining-1e-6));
+        const next=seconds?` · ${seconds} ${RHYTHM_LABELS.previewNext}`:'';
+        setRhythmStatus(RHYTHM_LABELS.previewing+next);
+      } else if(phase==='countin') {
         const number=Math.min(rhythm.countIn,rhythm.countIn+Math.floor(relative)+1);
-        setRhythmStatus(`预备 · ${number} / ${rhythm.countIn}`);
+        const next=rhythm.demo?RHYTHM_LABELS.nextDemo:RHYTHM_LABELS.nextBeat;
+        setRhythmStatus(`${RHYTHM_LABELS.countIn} ${number} / ${rhythm.countIn} · ${next}`);
       } else {
         setRhythmStatus(rhythm.demo?RHYTHM_LABELS.demoing:RHYTHM_LABELS.playing);
       }
@@ -2842,7 +2853,7 @@
         const stem=(x)=>x+5;
         for(const x of onsets) {
           markup+=`<ellipse cx="${x}" cy="64" rx="5.3" ry="3.7" transform="rotate(-18 ${x} 64)" fill="${ink}"/>`;
-          markup+=stroke(stem(x),64,beams?28:32,ink,1.4);
+          markup+=stroke(stem(x),64,stem(x),beams?29:32,ink,1.4);
         }
         if(beams) {
           markup+=stroke(stem(onsets[0]),29,stem(onsets[onsets.length-1]),29,ink,4);
